@@ -1,0 +1,66 @@
+# HOLLOW ESTATE – Dinh Thự Hoang (co-op kinh dị 1–8 người)
+
+Game top-down pixel-art, chơi trên trình duyệt, multiplayer realtime qua WebSocket.
+**Không cần cài thư viện nào** – chỉ cần Node.js ≥ 18.
+
+## Chạy
+
+```bash
+cd horror-game
+npm start            # hoặc: node server/index.js
+# mở http://localhost:3000
+```
+
+* Cùng **mã phòng** = cùng một ván. Link dạng `http://host:3000/#PHONG1` sẽ tự điền mã phòng – gửi cho bạn bè.
+* Chơi qua mạng LAN: bạn bè mở `http://<IP máy bạn>:3000`.
+* Chơi qua Internet: chạy trên VPS / Render / Fly.io / Railway (đặt biến `PORT`), hoặc dùng `ngrok http 3000`.
+  Client tự dùng `wss://` khi trang chạy bằng HTTPS.
+* Kiểm tra server: `npm test` (bot 2 người chơi: join, di chuyển, 5 kỹ năng, đồng bộ skin).
+
+## Cách chơi
+
+Tìm **3 chìa khoá** (nhà mộ ở nghĩa địa → thư viện dinh thự → bàn thờ hầm tế lễ). Khi đủ 3 chìa, cổng hầm mộ ở
+đầm lầy đông bắc mở ra và **Vua Hồn Ma** thức dậy. Cả đội thoát (hoặc hạ boss) là thắng; chết hết là thua, ván mới tự bắt đầu.
+
+| Phím | Hành động |
+|---|---|
+| WASD / Shift | Di chuyển / chạy (tốn sức bền, quái nghe thấy xa hơn) |
+| Chuột trái | Cầu bóng tối (bắn xa) |
+| Chuột phải | Chém cung |
+| Q | Nổ năng lượng quanh người |
+| E | Đập đất tại con trỏ (có báo trước 0.6s) |
+| Space | Lướt, bất tử ngắn, gây sát thương khi xuyên quái |
+| F (giữ cạnh đồng đội) | Cứu người đang gục (3s, họ chỉ gục được 35s) |
+| Enter / Tab / M | Chat / xem đồng đội khi đã chết / tắt âm |
+
+Hai nhân vật (chọn ở menu, chỉ khác hình ảnh/hiệu ứng, cùng chỉ số):
+**Bóng Đêm** (áo choàng tím) và **Huyết Hoa** (giáo đỏ, dùng bộ VFX riêng: chùm tia, trăng khuyết, hoa bỉ ngạn, cột máu, ảnh dịch chuyển).
+Nhân vật quay theo hướng chuột (nhìn trước/sau/ngang).
+
+## Kiến trúc
+
+```
+server/index.js   HTTP tĩnh + WebSocket (tự cài RFC6455 trong ws.js), vòng lặp 30 Hz, snapshot 15 Hz
+server/game.js    Room: người chơi, quái (ghoul / stalker / boss), đạn, kỹ năng, hồi sinh, thắng-thua
+server/mapgen.js  Dựng map 64x48 ô từ tile + prop (nghĩa địa, dinh thự, đầm lầy, hầm mộ, phòng tế lễ)
+public/shared.js  Va chạm + di chuyển dùng chung server/client (client dự đoán, server quyết định)
+public/client.js  Render canvas, animation, ánh sáng/bóng tối, VFX, HUD, âm thanh tổng hợp (WebAudio)
+public/assets/    Atlas đã cắt từ sheet gốc (+ *.json mô tả frame)
+tools/            Script Python (PIL/numpy/scipy) cắt sheet gốc -> atlas; sheet gốc bỏ vào tools/src (bản zip này không kèm để nhẹ)
+```
+
+Mạng: client gửi đúng 1 input/tick (30 Hz) có số thứ tự; server trả `ack`. Client dự đoán và replay các input chưa ack
+(không giật), người chơi khác/quái được nội suy ~100 ms.
+
+## Thêm / đổi asset
+
+1. Thả sheet mới vào `tools/src/` (tạo thư mục nếu chưa có), chỉnh `tools/build_new_assets.py` (hàng, số frame, tâm), chạy `python3 tools/build_new_assets.py`.
+2. Khai báo tên anim trong `public/assets/skins2.json` (script tự sinh) và dùng ở `playerSprite()` / `drawEnemy()` trong `client.js`.
+3. `slice_chars.py`, `slice_tiles.py`, `export_*.py` là script cắt 3 sheet đầu (nhân vật tím, tileset); đường dẫn trỏ tới file gốc đã upload nên chỉ để tham khảo.
+
+Chế độ dev: `HE_DEBUG=1 node server/index.js` đặt sẵn 1 ghoul, 1 stalker, 1 boss cạnh điểm xuất hiện để xem sprite quái.
+
+## Ghi chú
+
+* Chưa có điều khiển cảm ứng (chỉ bàn phím + chuột).
+* Skin tím có thêm 12 frame đi ngang (hàng 3–4 của sheet skin 2) nhưng chưa dùng vì đã có walk/run 8 frame từ sheet đầu.
