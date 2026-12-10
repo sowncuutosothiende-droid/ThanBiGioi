@@ -13,6 +13,13 @@ const MIME = {
   '.png': 'image/png', '.json': 'application/json', '.ogg': 'audio/ogg', '.ico': 'image/x-icon',
 };
 
+// Skin độc quyền: mã -> skin. Mã chỉ nằm ở server, client không biết trước.
+// Đổi mã bằng biến môi trường, vd: SKIN_CODE_KIMTIEN=ABC123
+const SKIN_CODES = { [(process.env.SKIN_CODE_KIMTIEN || 'KIMTIEN11').toUpperCase()]: 2 };
+const LOCKED_SKINS = new Set(Object.values(SKIN_CODES));
+const codeSkin = (c) => SKIN_CODES[String(c == null ? '' : c).trim().toUpperCase()];
+const redeemHits = new Map(); // ip -> [count, resetAt] (chống dò mã)
+
 const rooms = new Map();
 const getRoom = (code) => {
   let r = rooms.get(code);
@@ -24,6 +31,15 @@ const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/') url = '/index.html';
   if (url === '/healthz') { res.writeHead(200); res.end('ok'); return; }
+  if (url === '/api/redeem') {
+    const ip = req.socket.remoteAddress || '?', now = Date.now();
+    let h = redeemHits.get(ip); if (!h || now > h[1]) { h = [0, now + 60000]; redeemHits.set(ip, h); }
+    const json = (o, st = 200) => { res.writeHead(st, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+    if (++h[0] > 15) return json({ ok: false, m: 'Thử quá nhiều lần, đợi 1 phút.' }, 429);
+    const c = new URL(req.url, 'http://x').searchParams.get('c');
+    const s = codeSkin(c);
+    return json(s ? { ok: true, skin: s } : { ok: false, m: 'Mã không đúng.' });
+  }
   const file = path.normalize(path.join(PUBLIC, url));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
@@ -33,6 +49,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
+// skin khoá chỉ được dùng khi gửi kèm đúng mã
+const pickSkin = (m) => { const s = m.skin === 1 || m.skin === 2 ? m.skin : 0; return LOCKED_SKINS.has(s) && codeSkin(m.code) !== s ? 0 : s; };
 const clean = (s, n) => String(s == null ? '' : s).replace(/[^\p{L}\p{N} _\-]/gu, '').trim().slice(0, n);
 
 attach(server, (ws) => {
@@ -50,7 +68,7 @@ attach(server, (ws) => {
       const r = getRoom(code);
       if (r.players.size >= MAX_PLAYERS) { ws.send(JSON.stringify({ t: 'err', m: 'Phòng đã đầy (' + MAX_PLAYERS + ' người).' })); return; }
       room = r;
-      player = r.addPlayer(ws, clean(m.name, 14) || 'Survivor' + ((Math.random() * 90 + 10) | 0), m.skin === 1 ? 1 : 0);
+      player = r.addPlayer(ws, clean(m.name, 14) || 'Survivor' + ((Math.random() * 90 + 10) | 0), pickSkin(m));
       ws.send(JSON.stringify({ t: 'welcome', id: player.id, room: code, hz: C.SIM_HZ, n: r.players.size }));
       ws.send(r.getMapMsg());
       ws.send(JSON.stringify({ t: 'roster', p: r.roster() }));
@@ -106,5 +124,5 @@ setInterval(() => {
 }, 8);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('Thiên Tông Honor server listening on http://localhost:' + PORT);
+  console.log('Thiên Tông Honor v10 server listening on http://localhost:' + PORT);
 });

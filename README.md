@@ -1,4 +1,10 @@
-# THIÊN TÔNG HONOR (co-op kinh dị 1–8 người)
+# THIÊN TÔNG HONOR v10 (co-op kinh dị 1–8 người)
+
+## v10 — thay đổi
+- HUD mới: khung gai + avatar nhân vật, thanh máu (có số, vệt mất máu), thanh sức bền, tên người chơi.
+- Sửa cứu đồng đội: tầm cứu 84px, người đi cứu thấy thanh tiến độ, gợi ý "Giữ F / Chạm CỨU".
+- Mobile: nút CỨU chạm 1 lần là tự cứu tới xong (chạm lại để huỷ); cần di chuyển nâng cao hơn.
+- Kim Tiền thành skin độc quyền: nhập mã ở menu để mở (mã kiểm tra ở server, đổi bằng biến môi trường `SKIN_CODE_KIMTIEN`).
 
 Game top-down pixel-art, chơi trên trình duyệt, multiplayer realtime qua WebSocket.
 **Không cần cài thư viện nào** – chỉ cần Node.js ≥ 18.
@@ -33,8 +39,9 @@ Tìm **3 chìa khoá** (nhà mộ ở nghĩa địa → thư viện dinh thự �
 | F (giữ cạnh đồng đội) | Cứu người đang gục (3s, họ chỉ gục được 35s) |
 | Enter / Tab / M | Chat / xem đồng đội khi đã chết / tắt âm |
 
-Hai nhân vật (chọn ở menu, chỉ khác hình ảnh/hiệu ứng, cùng chỉ số):
-**Bóng Đêm** (áo choàng tím) và **Huyết Hoa** (giáo đỏ, dùng bộ VFX riêng: chùm tia, trăng khuyết, hoa bỉ ngạn, cột máu, ảnh dịch chuyển).
+Ba nhân vật (chọn ở menu, chỉ khác hình ảnh/hiệu ứng, cùng chỉ số):
+**Bóng Đêm** (áo choàng tím), **Huyết Hoa** (giáo đỏ, VFX riêng: chùm tia, trăng khuyết, hoa bỉ ngạn, cột máu, ảnh dịch chuyển) và
+**Kim Tiền** (mặt nạ tiền vàng, kiếm đồng, VFX riêng: cá chép lửa = cầu bắn, trăng khuyết xích tiền = chém, lốc xoáy tiền = nổ Q, trận đồ tiền + cột lửa = đập đất E, mũi tên tiền = lướt).
 Nhân vật quay theo hướng chuột (nhìn trước/sau/ngang).
 
 ## Kiến trúc
@@ -64,4 +71,5 @@ Chế độ dev: `HE_DEBUG=1 node server/index.js` đặt sẵn 1 ghoul, 1 stalk
 
 * **Điện thoại:** tự bật giao diện cảm ứng (cần analog trái, nút bắn lớn tự nhắm quái gần nhất – kéo ngón tay trên nút để nhắm tay, 4 nút kỹ năng, nút CỨU). Nên xoay ngang; game tự xin toàn màn hình.
 * Khung UI (banner tiêu đề, nameplate) lấy từ ảnh bạn gửi: `public/assets/ui_title.png`, `ui_plate.png`.
+* Skin Kim Tiền: `tools/clean_watermark.py` xoá logo Gemini khỏi 2 sheet gốc (`tools/src/skin4_*_raw.png`), `tools/build_skin4.py` cắt ra `char_c.png` + `vfx_c.png` và ghi thêm `c` / `vfxc` vào `skins2.json`. `skin4_run.png` thêm 4 hướng chạy (xuống/lên/trái/phải) dùng khi giữ Shift và khi lướt, kèm bụi vàng + vòng sóng dưới chân. Sheet nhân vật chỉ có idle trước/sau + 2 hàng đi ngang (trái/phải), không có frame đánh riêng nên khi dùng skill nhân vật chỉ nhún nhẹ, phần đánh do VFX đảm nhiệm.
 * Skin tím có thêm 12 frame đi ngang (hàng 3–4 của sheet skin 2) nhưng chưa dùng vì đã có walk/run 8 frame từ sheet đầu.

@@ -13,6 +13,7 @@ const SKILLS = {
   quake: { cd: 9.0,  dur: 0.90, fire: 0.10 },
   dash:  { cd: 2.4,  dur: C.DASH_TIME, fire: 0 },
 };
+const REVIVE_R = 84; // tầm giữ F để cứu (px)
 const ACT_CODE = { bolt: 1, slash: 2, burst: 3, quake: 4, dash: 5 };
 
 const ETYPE = {
@@ -92,7 +93,7 @@ class Room {
       face: 1, aim: 0, input: { mx: 0, my: 0, sprint: 0, f: 0, seq: 0 }, queue: [], starve: 0, act: null,
       cd: { bolt: 0, slash: 0, burst: 0, quake: 0, dash: 0 },
       down: false, downT: 0, dead: false, escaped: false, rev: 0, inv: 0, kills: 0, mv: 0,
-      dashX: 0, dashY: 0, dashT: 0, dashHit: null, color: (id - 1) % 8, lastMsg: 0, skin: skin === 1 ? 1 : 0,
+      dashX: 0, dashY: 0, dashT: 0, dashHit: null, color: (id - 1) % 8, lastMsg: 0, skin: skin === 1 || skin === 2 ? skin : 0,
     };
     this.players.set(id, p);
     this.respawnPlayer(p, true);
@@ -185,7 +186,7 @@ class Room {
     e.hp -= dmg;
     if (e.type !== 'b') { e.kx = (e.kx || 0) + kx; e.ky = (e.ky || 0) + ky; e.stun = Math.max(e.stun || 0, stun || 0); }
     else { e.kx = (e.kx || 0) + kx * 0.1; e.ky = (e.ky || 0) + ky * 0.1; e.stun = Math.max(e.stun || 0, (stun || 0) * 0.25); }
-    this.events.push({ k: 'hit', x: r1(e.x), y: r1(e.y), d: dmg | 0, s: src && src.skin ? 1 : 0 });
+    this.events.push({ k: 'hit', x: r1(e.x), y: r1(e.y), d: dmg | 0, s: src && src.skin ? src.skin : 0 });
     if (e.hp <= 0) {
       this.events.push({ k: 'die', x: r1(e.x), y: r1(e.y), t: e.type });
       if (src && src.kills !== undefined) src.kills++;
@@ -371,7 +372,7 @@ class Room {
         const n = q.shift();
         p.input = n; p.starve = 0;
         if (n.sk) for (const sk of n.sk) this.startSkill(p, sk.k, sk.a, sk.d);
-      } else if (++p.starve > 3) { p.input.mx = 0; p.input.my = 0; p.input.sprint = 0; }
+      } else if (++p.starve > 3) { p.input.mx = 0; p.input.my = 0; p.input.sprint = 0; p.input.f = 0; }
     }
 
     // players
@@ -386,7 +387,7 @@ class Room {
         let reviver = null;
         for (const o of this.players.values()) {
           if (o === p || o.down || o.dead || o.escaped || !o.input.f) continue;
-          if (dist2(o.x, o.y, p.x, p.y) < 64 * 64) { reviver = o; break; }
+          if (dist2(o.x, o.y, p.x, p.y) < REVIVE_R * REVIVE_R) { reviver = o; break; }
         }
         if (reviver) { p.rev += DT / 3; if (p.rev >= 1) { p.down = false; p.hp = 45; p.rev = 0; p.inv = 2; this.events.push({ k: 'revive', id: p.id, n: p.name }); this.say(p.name + ' đã được cứu sống.'); } }
         else p.rev = Math.max(0, p.rev - DT * 0.5);
@@ -554,7 +555,7 @@ class Room {
     const acks = {};
     for (const p of this.players.values()) {
       const st = p.dead ? 2 : p.escaped ? 3 : p.down ? 1 : 0;
-      ps.push([p.id, r1(p.x), r1(p.y), p.hp | 0, p.face, p.act ? ACT_CODE[p.act.k] : 0, p.act ? Math.min(100, Math.round((p.act.t / p.act.dur) * 100)) : 0, st, p.mv, Math.round(p.aim * 100) / 100, p.inv > 0 ? 1 : 0, p.kills, p.skin]);
+      ps.push([p.id, r1(p.x), r1(p.y), p.hp | 0, p.face, p.act ? ACT_CODE[p.act.k] : 0, p.act ? Math.min(100, Math.round((p.act.t / p.act.dur) * 100)) : 0, st, p.mv, Math.round(p.aim * 100) / 100, p.inv > 0 ? 1 : 0, p.kills, p.skin, p.down ? Math.round(p.rev * 100) : 0]);
       acks[p.id] = p.input.seq;
     }
     const es = this.enemies.filter((e) => e.hp > 0).map((e) => [e.id, e.type, r1(e.x), r1(e.y), e.hp | 0, e.face, e.anim, e.stun > 0 ? 1 : 0, e.maxHp]);

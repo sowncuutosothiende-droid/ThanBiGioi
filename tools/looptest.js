@@ -24,3 +24,10 @@ ok(q.down, 'player goes down at 0 hp');
 p.x = q.x + 10; p.y = q.y; p.input.f = 1; p.queue.length = 0;
 for (let i = 0; i < 120; i++) { p.queue.push({ mx: 0, my: 0, sprint: 0, f: 1, seq: i, sk: [] }); room.step(); }
 ok(!q.down && q.hp > 0, 'teammate revives a downed player holding F');
+
+// skins: 0/1/2 are kept, anything else falls back to 0; hit events carry the attacker's skin so the client picks the right VFX
+const gold = room.addPlayer(fakeWs, 'Gold', 2), bad = room.addPlayer(fakeWs, 'Bad', 7);
+ok(gold.skin === 2 && bad.skin === 0, 'skin 2 accepted, unknown skin falls back to 0');
+const dummy = { x: 0, y: 0, hp: 100, max: 100, type: 'g' };
+room.events.length = 0; room.hurtEnemy(dummy, 10, gold, 0, 0, 0);
+ok(room.events.some((e) => e.k === 'hit' && e.s === 2), 'hit event carries skin 2');

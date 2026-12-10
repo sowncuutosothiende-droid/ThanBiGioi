@@ -33,11 +33,22 @@
   label { display:block; text-align:left; font-size:11px; color:var(--dim); margin:12px 0 4px; letter-spacing:.14em; }
   input.f { width:100%; background:#0d070a; color:#fff; border:1px solid #4a1c26; padding:10px; font:inherit; font-size:15px; outline:none; border-radius:4px; }
   input.f:focus { border-color:var(--acc); box-shadow:0 0 0 2px rgba(210,58,76,.28); }
-  .skins { display:flex; gap:12px; margin-top:4px; }
-  .skinopt { flex:1; border:1px solid #4a1c26; background:#0d070a; border-radius:6px; padding:6px 4px 8px; cursor:pointer; text-align:center; font-size:11px; color:var(--dim); }
-  .skinopt canvas { display:block; margin:0 auto 4px; width:90px; height:110px; }
+  .skins { display:flex; gap:8px; margin-top:4px; }
+  .skinopt { flex:1; min-width:0; border:1px solid #4a1c26; background:#0d070a; border-radius:6px; padding:6px 4px 8px; cursor:pointer; text-align:center; font-size:11px; color:var(--dim); }
+  .skinopt canvas { display:block; margin:0 auto 4px; width:90px; height:110px; max-width:100%; object-fit:contain; }
   .skinopt.sel { border-color:#b58bff; box-shadow:0 0 0 2px rgba(181,139,255,.28), 0 0 16px rgba(181,139,255,.22); color:#fff; }
   .skinopt[data-s="1"].sel { border-color:#ff4a5a; box-shadow:0 0 0 2px rgba(255,74,90,.3), 0 0 16px rgba(255,74,90,.28); }
+  .skinopt { position:relative; }
+  .skinopt .excl { position:absolute; left:50%; top:-8px; transform:translateX(-50%); white-space:nowrap; font-size:9px; font-weight:700; letter-spacing:.12em; padding:1px 6px; border-radius:3px; color:#1a1004; background:linear-gradient(#ffe38a,#d99a1e); box-shadow:0 0 8px rgba(255,201,74,.5); }
+  .skinopt .lock { display:none; position:absolute; left:50%; top:46px; transform:translate(-50%,-50%); font-size:26px; filter:drop-shadow(0 2px 4px #000); }
+  .skinopt.locked { cursor:help; } .skinopt.locked canvas { filter:brightness(0) drop-shadow(0 0 6px rgba(255,201,74,.55)); } .skinopt.locked .lock { display:block; }
+  .skinopt[data-s="2"]:not(.locked) { border-color:#6a5020; }
+  #coderow { display:flex; gap:6px; margin-top:10px; } #coderow input { flex:1; min-width:0; margin:0; text-transform:uppercase; letter-spacing:.1em; }
+  #coderow button { flex:none; padding:0 12px; border:1px solid #d99a1e; background:linear-gradient(#5a3e0e,#2a1a04); color:#ffe38a; font:inherit; font-size:12px; font-weight:700; letter-spacing:.08em; border-radius:4px; cursor:pointer; }
+  #coderow button:disabled { opacity:.5; cursor:wait; }
+  #codemsg { min-height:16px; margin-top:4px; font-size:12px; } #codemsg.ok { color:#ffd24f; } #codemsg.bad { color:#ff7c8e; }
+  body.kimtien #coderow { display:none; }
+  .skinopt[data-s="2"].sel { border-color:#ffc94a; box-shadow:0 0 0 2px rgba(255,201,74,.3), 0 0 16px rgba(255,201,74,.28); }
   button.big { position:relative; isolation:isolate; margin-top:18px; width:100%; height:62px; padding:0 0 4px; border:0; background:transparent; cursor:pointer;
     font-family:var(--serif); font-weight:700; font-size:17px; letter-spacing:.32em; color:#f6dcaa; text-shadow:0 0 10px rgba(230,30,50,.9), 0 1px 0 #000; }
   button.big::before { content:""; position:absolute; inset:0; z-index:-1; background:url(assets/ui_plate.png) center/100% 100% no-repeat; filter: sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(.95); transition:filter .15s; }
@@ -55,7 +66,31 @@
   #hurt { position:fixed; inset:0; pointer-events:none; box-shadow: inset 0 0 160px 40px rgba(180,0,20,0); transition: box-shadow .25s; }
   #brand { position:absolute; left:10px; top:8px; width:218px; height:60px; display:flex; align-items:center; justify-content:center; padding:0 18px 3px;
     font-family:var(--serif); font-weight:700; font-size:13px; letter-spacing:.14em; color:#f2d6a4; text-shadow:0 0 8px rgba(230,30,50,.8), 0 1px 0 #000; filter:drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
-  #bars { position:absolute; left:16px; top:70px; width:250px; padding:9px 12px; }
+  #bars { position:absolute; left:6px; top:4px; width:400px; }
+  #brand { display:none; }
+  /* khung nhân vật: avatar + máu + sức bền (ui_hud.png 800x309, vị trí tính theo %) */
+  #pframe { position:relative; width:100%; aspect-ratio:800/309; filter:drop-shadow(0 4px 10px rgba(0,0,0,.65)); }
+  #pframe img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; user-select:none; }
+  #avatar { position:absolute; left:9.3%; top:24.6%; width:18.9%; height:49%; border-radius:50%; }
+  #pframe .slot { position:absolute; z-index:1; overflow:hidden; border-radius:999px; }
+  #hpslot { left:32.9%; top:35.2%; width:58.9%; height:10.2%; }
+  #stslot { left:33.1%; top:56.1%; width:34.6%; height:3.6%; }
+  #pframe .slot i { position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:999px; transition:width .12s; }
+  #hplag { background:linear-gradient(#ffd0a0,#c07040); opacity:.55; transition:none !important; }
+  #hpfill { background:linear-gradient(180deg,#ff8a96 0%,#e0263f 38%,#8e0f22 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 0 10px rgba(255,40,70,.55); }
+  #stfill { background:linear-gradient(180deg,#a9ffe9 0%,#35d0ab 45%,#147a64 100%); box-shadow:0 0 8px rgba(80,240,200,.5); }
+  #stfill.tired { background:linear-gradient(180deg,#ffe3a0,#d08a2a); animation:blink .5s infinite alternate; }
+  #hptxt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-weight:700; font-size:11px; letter-spacing:.08em; color:#fff2f2; text-shadow:0 1px 0 #000, 0 0 4px #000; }
+  #pname { position:absolute; z-index:1; left:35.4%; top:67%; width:12.6%; height:7.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; font-family:var(--serif); font-weight:700; font-size:10px; color:#f2d6a4; text-shadow:0 0 6px rgba(230,30,50,.8), 0 1px 0 #000; }
+  #pframe.low #avatar { animation:lowpulse .8s infinite alternate; }
+  #pframe.downed #avatar { filter:grayscale(1) brightness(.55); }
+  @keyframes lowpulse { from { box-shadow:inset 0 0 0 rgba(255,0,30,0) } to { box-shadow:inset 0 0 26px rgba(255,0,30,.9) } }
+  @keyframes blink { from { opacity:1 } to { opacity:.45 } }
+  #binfo { margin:-14px 0 0 12px; width:250px; padding:7px 11px; }
+  #binfo #keys { margin-top:0; }
+  #center .rv { font-family:var(--serif); font-size:17px; letter-spacing:.06em; color:#d9fff4; margin-top:22vh; } #center .rv b { color:#7cf0cf; }
+  #center .rvb { width:200px; height:6px; margin:8px auto 0; background:#000; border:1px solid #2c5a50; } #center .rvb i { display:block; height:100%; background:#7cf0cf; box-shadow:0 0 8px #7cf0cf; }
+  .tb[data-k="f"] { opacity:.45; } .tb[data-k="f"].on, .tb[data-k="f"].near.on { opacity:1; background:radial-gradient(circle at 35% 30%, #3fbf9c, #0d4a3c); border-color:#bfffee; animation:none; } .tb[data-k="f"].near { opacity:1; border-color:#7cf0cf; box-shadow:0 0 16px rgba(124,240,207,.7); animation:blink .6s infinite alternate; }
   .bar { height:12px; background:#1a0c10; border:1px solid #000; margin:5px 0; position:relative; border-radius:2px; }
   .bar i { display:block; height:100%; width:100%; transition:width .12s; border-radius:1px; }
   #hpbar i { background:linear-gradient(#ff5470,#a8203a); } #stbar i { background:linear-gradient(#5ef0cf,#1f9a82); }
@@ -88,7 +123,7 @@
 
   /* ---------- touch controls ---------- */
   #touch { position:fixed; inset:0; display:none; pointer-events:none; z-index:3; touch-action:none; }
-  #joy { position:absolute; left:max(18px, env(safe-area-inset-left)); bottom:max(18px, env(safe-area-inset-bottom)); width:170px; height:170px; pointer-events:auto; touch-action:none; }
+  #joy { position:absolute; left:max(18px, env(safe-area-inset-left)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 56px); width:170px; height:170px; pointer-events:auto; touch-action:none; }
   #joy .base { position:absolute; left:25px; top:25px; width:120px; height:120px; border-radius:50%; border:2px solid rgba(210,58,76,.6); background:radial-gradient(circle, rgba(60,10,20,.55), rgba(10,4,8,.45)); box-shadow:0 0 18px rgba(210,58,76,.25); }
   #knob { position:absolute; left:60px; top:60px; width:50px; height:50px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff7a88, #8f1426); border:2px solid rgba(255,200,200,.5); box-shadow:0 2px 10px #000; }
   .tb { position:absolute; pointer-events:auto; touch-action:none; border-radius:50%; border:2px solid rgba(210,58,76,.7); background:radial-gradient(circle at 35% 30%, rgba(80,16,28,.85), rgba(14,5,9,.88)); color:#fff; display:grid; place-items:center; overflow:hidden; font-size:22px; box-shadow:0 0 14px rgba(210,58,76,.28), 0 3px 10px #000; }
@@ -100,15 +135,15 @@
   .tb[data-k="dash"] { right:calc(max(18px, env(safe-area-inset-right)) + 116px); bottom:calc(max(22px, env(safe-area-inset-bottom)) + 74px); width:56px; height:56px; }
   .tb[data-k="burst"] { right:calc(max(18px, env(safe-area-inset-right)) + 58px); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 104px); width:56px; height:56px; }
   .tb[data-k="quake"] { right:max(18px, env(safe-area-inset-right)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 108px); width:56px; height:56px; }
-  .tb[data-k="f"] { left:calc(max(18px, env(safe-area-inset-left)) + 178px); bottom:max(26px, env(safe-area-inset-bottom)); width:52px; height:52px; font-size:16px; font-weight:700; font-family:var(--serif); }
+  .tb[data-k="f"] { left:calc(max(18px, env(safe-area-inset-left)) + 176px); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 30px); width:60px; height:60px; font-size:16px; font-weight:700; font-family:var(--serif); }
   body:not(.playing) #touch { display:none !important; }
   #rotate { display:none; position:fixed; inset:0; z-index:9; background:rgba(5,3,7,.95); color:#f6dcaa; font-family:var(--serif); letter-spacing:.14em; text-align:center; padding:20vh 24px; font-size:18px; line-height:1.8; }
   @media (orientation:portrait) { body.touch.playing #rotate { display:block; } }
   body.touch #skills { display:none; }
   body.touch #brand { display:none; }
-  body.touch #bars { top:8px; left:10px; width:190px; padding:6px 9px; } body.touch #obj { display:none; } body.touch .bar { height:10px; margin:3px 0; } body.touch .bar b { font-size:9px; line-height:10px; }
+  body.touch #bars { top:2px; left:4px; width:230px; } body.touch #pname { font-size:7px; } body.touch #binfo { width:180px; margin-top:-10px; padding:4px 8px; } body.touch #hptxt { font-size:8px; } body.touch #obj { display:none; } body.touch .bar { height:10px; margin:3px 0; } body.touch .bar b { font-size:9px; line-height:10px; }
   body.touch #right { width:124px; right:8px; top:8px; } body.touch #mini { width:116px; height:87px; } body.touch #plist { font-size:10.5px; padding:5px 7px; margin-top:4px; }
-  body.touch #feed { bottom:auto; top:76px; left:10px; width:34vw; font-size:10.5px; justify-content:flex-start; }
+  body.touch #feed { bottom:auto; top:128px; left:10px; width:34vw; font-size:10.5px; justify-content:flex-start; }
   body.touch #feed div:nth-last-child(n+4) { display:none; }
   body.touch #boss { top:4px; width:calc(100vw - 480px); min-width:200px; } body.boss #zone { display:none; } body.touch #boss .nm { font-size:11px; margin-bottom:2px; } body.touch #boss .bar { height:10px; }
   body.touch #zone { top:0; height:72px; font-size:12px; }
@@ -127,11 +162,18 @@
 <div id="hud">
   <div id="hurt"></div>
   <div id="brand" class="plate">THIÊN TÔNG HONOR</div>
-  <div id="bars" class="panel">
-    <div class="bar" id="hpbar"><i></i><b>HP</b></div>
-    <div class="bar" id="stbar"><i></i><b>SỨC BỀN</b></div>
+  <div id="bars">
+    <div id="pframe">
+      <canvas id="avatar" width="128" height="128"></canvas>
+      <div class="slot" id="hpslot"><i id="hplag"></i><i id="hpfill"></i><span id="hptxt">100 / 100</span></div>
+      <div class="slot" id="stslot"><i id="stfill"></i></div>
+      <span id="pname"></span>
+      <img src="assets/ui_hud.png" alt="" draggable="false">
+    </div>
+    <div id="binfo" class="panel">
     <div id="keys"><span style="color:var(--dim)">Chìa khoá</span><span class="key" data-k="0">🗝</span><span class="key" data-k="1">🗝</span><span class="key" data-k="2">🗝</span></div>
     <div id="obj"></div>
+    </div>
   </div>
   <div id="zone" class="plate"></div>
   <div id="boss"><div class="nm" id="bossname">VUA HỒN MA</div><div class="bar"><i></i></div></div>
@@ -157,7 +199,7 @@
 <div id="rotate">XOAY NGANG ĐIỆN THOẠI<br>ĐỂ CHƠI THIÊN TÔNG HONOR<br>↻</div>
 
 <div id="menu">
-  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HONOR</div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
+  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HONOR <span style="font-size:.55em;color:#ffd24f;letter-spacing:.1em">v10</span></div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
   <div class="card panel">
     <label style="margin-top:0">TÊN CỦA BẠN</label>
     <input class="f" id="name" maxlength="14" placeholder="Survivor" autocomplete="off">
@@ -167,7 +209,10 @@
     <div class="skins">
       <div class="skinopt" data-s="0"><canvas id="sk0" width="90" height="110"></canvas>BÓNG ĐÊM<br><span style="opacity:.6">cầu tím · chém cung</span></div>
       <div class="skinopt" data-s="1"><canvas id="sk1" width="90" height="110"></canvas>HUYẾT HOA<br><span style="opacity:.6">giáo đỏ · hiệu ứng riêng</span></div>
+      <div class="skinopt locked" data-s="2"><span class="excl">ĐỘC QUYỀN</span><canvas id="sk2" width="90" height="110"></canvas><span class="lock">🔒</span>KIM TIỀN<br><span style="opacity:.6" class="sub">nhập mã để mở</span></div>
     </div>
+    <div id="coderow"><input class="f" id="code" maxlength="20" placeholder="Nhập mã độc quyền" autocomplete="off" spellcheck="false"><button id="redeem">MỞ KHOÁ</button></div>
+    <div id="codemsg"></div>
     <button class="big" id="play" disabled>ĐANG TẢI...</button>
     <div id="loadbar"><i></i></div>
     <div id="err"></div>
