@@ -106,5 +106,5 @@ setInterval(() => {
 }, 8);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('Hollow Estate server listening on http://localhost:' + PORT);
+  console.log('Thiên Tông Honor server listening on http://localhost:' + PORT);
 });

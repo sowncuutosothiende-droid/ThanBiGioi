@@ -2,64 +2,123 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hollow Estate - Dinh Thự Hoang</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07050a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Thiên Tông Honor</title>
 <style>
-  :root { --bg:#07060b; --ink:#d8d3e6; --dim:#8a8499; --acc:#b45cff; --hp:#d8324a; --st:#3fd1b0; --gold:#e8c14a; }
-  * { box-sizing: border-box; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
-  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; image-rendering: pixelated; cursor: crosshair; }
+  :root { --bg:#07050a; --ink:#eadfda; --dim:#9a8a90; --acc:#d23a4c; --acc2:#8f1426; --gold:#e8c27a; --hp:#d8324a; --st:#3fd1b0;
+          --serif: "Cinzel", "Trajan Pro", "Palatino Linotype", Georgia, "Times New Roman", serif;
+          --sans: system-ui, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:var(--sans); overflow:hidden; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated; cursor:crosshair; touch-action:none; }
+  body.touch canvas#game { cursor:default; }
+
+  /* ---------- reusable pieces ---------- */
+  .panel { background:linear-gradient(180deg, rgba(20,8,12,.82), rgba(8,4,7,.86)); border:1px solid rgba(210,58,76,.38); border-radius:6px; box-shadow: inset 0 0 22px rgba(120,10,30,.22), 0 4px 18px rgba(0,0,0,.5); }
+  .banner { position:relative; width:min(720px, 96vw, 118vh); margin:0 auto; container-type:inline-size; filter: drop-shadow(0 6px 22px rgba(190,20,40,.28)); }
+  .banner img { display:block; width:100%; height:auto; pointer-events:none; }
+  .banner .bt { position:absolute; left:13.5%; right:12.5%; top:37%; height:34%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .banner .t1 { font-family:var(--serif); font-weight:700; letter-spacing:.09em; font-size:5.6cqw; line-height:1; color:#f6dcaa; white-space:nowrap; text-shadow:0 0 14px rgba(230,30,50,.85), 0 2px 0 #000, 0 0 2px #000; }
+  .banner .t2 { margin-top:1.3cqw; font-size:1.75cqw; letter-spacing:.3em; color:#c3a2a4; white-space:nowrap; text-transform:uppercase; }
+  .plate { background:url(assets/ui_plate.png) center/100% 100% no-repeat; }
+
+  /* ---------- menu ---------- */
+  #menu, #overlay { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; padding:10px 10px 24px;
+    background: radial-gradient(ellipse at 50% 28%, rgba(120,14,32,.42), rgba(6,3,8,.97) 66%); }
+  #overlay { display:none; z-index:4; justify-content:center; background:rgba(5,3,7,.82); }
+  .ovwrap { display:flex; flex-direction:column; align-items:center; width:100%; }
+  .card { width:min(480px, 94vw); padding:18px 24px 22px; margin-top:-2px; text-align:center; }
+  label { display:block; text-align:left; font-size:11px; color:var(--dim); margin:12px 0 4px; letter-spacing:.14em; }
+  input.f { width:100%; background:#0d070a; color:#fff; border:1px solid #4a1c26; padding:10px; font:inherit; font-size:15px; outline:none; border-radius:4px; }
+  input.f:focus { border-color:var(--acc); box-shadow:0 0 0 2px rgba(210,58,76,.28); }
+  .skins { display:flex; gap:12px; margin-top:4px; }
+  .skinopt { flex:1; border:1px solid #4a1c26; background:#0d070a; border-radius:6px; padding:6px 4px 8px; cursor:pointer; text-align:center; font-size:11px; color:var(--dim); }
+  .skinopt canvas { display:block; margin:0 auto 4px; width:90px; height:110px; }
+  .skinopt.sel { border-color:#b58bff; box-shadow:0 0 0 2px rgba(181,139,255,.28), 0 0 16px rgba(181,139,255,.22); color:#fff; }
+  .skinopt[data-s="1"].sel { border-color:#ff4a5a; box-shadow:0 0 0 2px rgba(255,74,90,.3), 0 0 16px rgba(255,74,90,.28); }
+  button.big { position:relative; isolation:isolate; margin-top:18px; width:100%; height:62px; padding:0 0 4px; border:0; background:transparent; cursor:pointer;
+    font-family:var(--serif); font-weight:700; font-size:17px; letter-spacing:.32em; color:#f6dcaa; text-shadow:0 0 10px rgba(230,30,50,.9), 0 1px 0 #000; }
+  button.big::before { content:""; position:absolute; inset:0; z-index:-1; background:url(assets/ui_plate.png) center/100% 100% no-repeat; filter: sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(.95); transition:filter .15s; }
+  button.big:hover::before { filter: sepia(1) saturate(4) hue-rotate(-38deg) brightness(1.3); }
+  button.big:disabled { opacity:.55; cursor:wait; }
+  #err { color:#ff7c8e; font-size:12px; min-height:16px; margin-top:8px; }
+  .help { margin-top:14px; text-align:left; font-size:11.5px; line-height:1.7; color:#b3a3a8; border-top:1px solid #3a1a22; padding-top:12px; columns:2; }
+  .help b { color:#f0e2d4; }
+  #loadbar { height:3px; background:#1d0d12; margin-top:12px; } #loadbar i { display:block; height:100%; width:0; background:var(--acc); transition:width .2s; }
+  .touchhelp { display:none; }
+  body.touch .help.kb { display:none; } body.touch .touchhelp { display:block; }
+
+  /* ---------- HUD ---------- */
   #hud { position:fixed; inset:0; pointer-events:none; display:none; }
-  .panel { background:rgba(8,6,14,.72); border:1px solid rgba(180,92,255,.28); border-radius:6px; }
-  #bars { position:absolute; left:16px; top:14px; width:250px; padding:10px 12px; }
-  .bar { height:12px; background:#1a1522; border:1px solid #000; margin:5px 0; position:relative; }
-  .bar i { display:block; height:100%; width:100%; transition:width .12s; }
+  #hurt { position:fixed; inset:0; pointer-events:none; box-shadow: inset 0 0 160px 40px rgba(180,0,20,0); transition: box-shadow .25s; }
+  #brand { position:absolute; left:10px; top:8px; width:218px; height:60px; display:flex; align-items:center; justify-content:center; padding:0 18px 3px;
+    font-family:var(--serif); font-weight:700; font-size:13px; letter-spacing:.14em; color:#f2d6a4; text-shadow:0 0 8px rgba(230,30,50,.8), 0 1px 0 #000; filter:drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
+  #bars { position:absolute; left:16px; top:70px; width:250px; padding:9px 12px; }
+  .bar { height:12px; background:#1a0c10; border:1px solid #000; margin:5px 0; position:relative; border-radius:2px; }
+  .bar i { display:block; height:100%; width:100%; transition:width .12s; border-radius:1px; }
   #hpbar i { background:linear-gradient(#ff5470,#a8203a); } #stbar i { background:linear-gradient(#5ef0cf,#1f9a82); }
   .bar b { position:absolute; left:6px; top:-1px; font-size:10px; line-height:12px; color:#fff; text-shadow:0 1px 0 #000; }
   #keys { display:flex; gap:6px; margin-top:8px; font-size:12px; align-items:center; }
-  .key { width:22px; height:22px; border:1px solid #444; border-radius:4px; background:#14101c; display:grid; place-items:center; opacity:.45; font-size:13px; }
+  .key { width:22px; height:22px; border:1px solid #4a3a2a; border-radius:4px; background:#150d10; display:grid; place-items:center; opacity:.45; font-size:13px; }
   .key.got { opacity:1; border-color:var(--gold); box-shadow:0 0 8px rgba(232,193,74,.55); }
-  #obj { margin-top:8px; font-size:12px; color:var(--dim); line-height:1.35; }
-  #zone { position:absolute; left:50%; top:16px; transform:translateX(-50%); font-size:20px; letter-spacing:.2em; text-transform:uppercase; color:#fff; text-shadow:0 0 14px var(--acc),0 2px 0 #000; opacity:0; transition:opacity .8s; white-space:nowrap; }
-  #boss { position:absolute; left:50%; top:52px; transform:translateX(-50%); width:min(520px,70vw); display:none; text-align:center; font-size:12px; letter-spacing:.15em; }
-  #boss .bar { height:14px; border-color:#600; } #boss i { background:linear-gradient(#ff3b3b,#7a0e0e); }
+  #obj { margin-top:8px; font-size:12px; color:#bfaeb2; line-height:1.35; }
+  #zone { position:absolute; left:50%; top:8px; transform:translateX(-50%); width:min(360px,70vw); height:96px; display:flex; align-items:center; justify-content:center; padding:0 12% 4px;
+    font-family:var(--serif); font-weight:700; font-size:clamp(13px,2.2vw,19px); letter-spacing:.2em; text-transform:uppercase; color:#f6dcaa; text-shadow:0 0 12px rgba(230,30,50,.9), 0 2px 0 #000; opacity:0; transition:opacity .8s; white-space:nowrap; filter:drop-shadow(0 4px 12px rgba(0,0,0,.6)); }
+  #boss { position:absolute; left:50%; top:112px; transform:translateX(-50%); width:min(560px, calc(100vw - 560px)); min-width:260px; display:none; text-align:center; }
+  #boss .nm { font-family:var(--serif); font-weight:700; letter-spacing:.22em; font-size:14px; color:#ff9a9a; text-shadow:0 0 10px #c00, 0 2px 0 #000; margin-bottom:4px; }
+  #boss .bar { height:15px; border:1px solid #5a0a12; box-shadow:0 0 14px rgba(200,0,20,.5); } #boss i { background:linear-gradient(#ff3b3b,#7a0e0e); }
   #right { position:absolute; right:14px; top:14px; width:200px; }
   #mini { display:block; width:192px; height:144px; image-rendering:pixelated; margin:4px; border-radius:4px; background:#000; }
   #plist { margin-top:8px; padding:8px 10px; font-size:12px; line-height:1.55; }
   #plist .row { display:flex; align-items:center; gap:6px; } #plist .dot { width:9px; height:9px; border-radius:50%; flex:none; }
-  #plist .hpm { margin-left:auto; width:46px; height:5px; background:#222; } #plist .hpm i { display:block; height:100%; background:var(--hp); }
   #skills { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:10px; }
-  .sk { position:relative; width:62px; height:62px; border-radius:8px; background:rgba(14,10,22,.85); border:1px solid rgba(180,92,255,.45); display:grid; place-items:center; overflow:hidden; }
+  .sk { position:relative; width:62px; height:62px; border-radius:8px; background:rgba(16,6,10,.88); border:1px solid rgba(210,58,76,.45); display:grid; place-items:center; overflow:hidden; }
   .sk .ic { font-size:22px; } .sk .kb { position:absolute; left:4px; top:2px; font-size:10px; color:var(--dim); } .sk .nm { position:absolute; bottom:3px; font-size:9px; color:var(--dim); width:100%; text-align:center; }
   .sk .cd { position:absolute; left:0; bottom:0; width:100%; background:rgba(0,0,0,.72); height:0; } .sk .cdt { position:absolute; font-size:15px; color:#fff; text-shadow:0 1px 2px #000; }
-  .sk.ready { border-color:var(--acc); box-shadow:0 0 10px rgba(180,92,255,.35); }
+  .sk.ready { border-color:var(--acc); box-shadow:0 0 10px rgba(210,58,76,.45); }
   #feed { position:absolute; left:16px; bottom:18px; width:min(380px,40vw); font-size:12px; line-height:1.45; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; }
-  #feed div { text-shadow:0 1px 2px #000; animation: fadeIn .2s; } #feed .sys { color:#c9a7ff; } #feed .bad { color:#ff7c8e; } #feed .good { color:#7cf0cf; }
+  #feed div { text-shadow:0 1px 2px #000; animation: fadeIn .2s; } #feed .sys { color:#e6b8bd; } #feed .bad { color:#ff7c8e; } #feed .good { color:#7cf0cf; }
   @keyframes fadeIn { from { opacity:0; transform:translateX(-6px) } to { opacity:1; transform:none } }
   #chatin { position:absolute; left:16px; bottom:-40px; width:min(380px,40vw); pointer-events:auto; display:none; }
   #chatin input { width:100%; background:rgba(0,0,0,.7); color:#fff; border:1px solid var(--acc); padding:6px 8px; font:inherit; outline:none; }
   #center { position:absolute; left:0; right:0; top:34%; text-align:center; text-shadow:0 2px 0 #000, 0 0 18px #000; }
-  #center .big { font-size:34px; letter-spacing:.2em; } #center .sm { font-size:14px; color:var(--dim); margin-top:8px; }
-  #hurt { position:fixed; inset:0; pointer-events:none; box-shadow: inset 0 0 160px 40px rgba(180,0,20,0); transition: box-shadow .25s; }
-  #menu, #overlay { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 40%, rgba(40,10,70,.55), rgba(5,3,9,.96) 70%); z-index:5; }
-  #overlay { display:none; background:rgba(5,3,9,.78); z-index:4; }
-  .card { width:min(470px,92vw); padding:28px 30px; text-align:center; }
-  h1 { margin:0 0 4px; font-size:32px; letter-spacing:.2em; white-space:nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; color:#fff; text-shadow:0 0 22px var(--acc); font-weight:700; }
-  .sub { color:var(--dim); font-size:12px; letter-spacing:.2em; margin-bottom:22px; }
-  label { display:block; text-align:left; font-size:11px; color:var(--dim); margin:12px 0 4px; letter-spacing:.1em; }
-  input.f { width:100%; background:#100c18; color:#fff; border:1px solid #3a2a55; padding:10px; font:inherit; font-size:15px; outline:none; border-radius:4px; }
-  input.f:focus { border-color:var(--acc); box-shadow:0 0 0 2px rgba(180,92,255,.25); }
-  .skins { display:flex; gap:12px; margin-top:4px; }
-  .skinopt { flex:1; border:1px solid #3a2a55; background:#100c18; border-radius:6px; padding:6px 4px 8px; cursor:pointer; text-align:center; font-size:11px; color:var(--dim); }
-  .skinopt canvas { display:block; margin:0 auto 4px; width:90px; height:110px; }
-  .skinopt.sel { border-color:var(--acc); box-shadow:0 0 0 2px rgba(180,92,255,.3), 0 0 16px rgba(180,92,255,.25); color:#fff; }
-  .skinopt[data-s="1"].sel { border-color:#ff4a5a; box-shadow:0 0 0 2px rgba(255,74,90,.3), 0 0 16px rgba(255,74,90,.25); }
-  button { margin-top:20px; width:100%; padding:12px; font:inherit; font-size:15px; letter-spacing:.2em; cursor:pointer; color:#fff; background:linear-gradient(#6c2bb5,#3f1478); border:1px solid #9a5cf0; border-radius:4px; }
-  button:hover { filter:brightness(1.2); } button:disabled { opacity:.5; cursor:wait; }
-  #err { color:#ff7c8e; font-size:12px; min-height:16px; margin-top:10px; }
-  .help { margin-top:16px; text-align:left; font-size:11.5px; line-height:1.7; color:#a59fb8; border-top:1px solid #2a2038; padding-top:12px; columns:2; }
-  .help b { color:#e6dcff; }
-  #loadbar { height:3px; background:#1a1522; margin-top:14px; } #loadbar i { display:block; height:100%; width:0; background:var(--acc); transition:width .2s; }
+  #center .big { font-family:var(--serif); font-size:34px; letter-spacing:.2em; } #center .sm { font-size:14px; color:var(--dim); margin-top:8px; }
+
+  /* ---------- touch controls ---------- */
+  #touch { position:fixed; inset:0; display:none; pointer-events:none; z-index:3; touch-action:none; }
+  #joy { position:absolute; left:max(18px, env(safe-area-inset-left)); bottom:max(18px, env(safe-area-inset-bottom)); width:170px; height:170px; pointer-events:auto; touch-action:none; }
+  #joy .base { position:absolute; left:25px; top:25px; width:120px; height:120px; border-radius:50%; border:2px solid rgba(210,58,76,.6); background:radial-gradient(circle, rgba(60,10,20,.55), rgba(10,4,8,.45)); box-shadow:0 0 18px rgba(210,58,76,.25); }
+  #knob { position:absolute; left:60px; top:60px; width:50px; height:50px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff7a88, #8f1426); border:2px solid rgba(255,200,200,.5); box-shadow:0 2px 10px #000; }
+  .tb { position:absolute; pointer-events:auto; touch-action:none; border-radius:50%; border:2px solid rgba(210,58,76,.7); background:radial-gradient(circle at 35% 30%, rgba(80,16,28,.85), rgba(14,5,9,.88)); color:#fff; display:grid; place-items:center; overflow:hidden; font-size:22px; box-shadow:0 0 14px rgba(210,58,76,.28), 0 3px 10px #000; }
+  .tb.down { transform:scale(.92); border-color:#ffb0b8; }
+  .tb .cd { position:absolute; left:0; bottom:0; width:100%; background:rgba(0,0,0,.72); height:0; pointer-events:none; } .tb .cdt { position:absolute; font-size:14px; text-shadow:0 1px 2px #000; pointer-events:none; }
+  .tb.ready { border-color:#ff6a78; }
+  .tb[data-k="bolt"] { right:max(18px, env(safe-area-inset-right)); bottom:max(18px, env(safe-area-inset-bottom)); width:92px; height:92px; font-size:30px; }
+  .tb[data-k="slash"] { right:calc(max(18px, env(safe-area-inset-right)) + 104px); bottom:max(22px, env(safe-area-inset-bottom)); width:62px; height:62px; }
+  .tb[data-k="dash"] { right:calc(max(18px, env(safe-area-inset-right)) + 116px); bottom:calc(max(22px, env(safe-area-inset-bottom)) + 74px); width:56px; height:56px; }
+  .tb[data-k="burst"] { right:calc(max(18px, env(safe-area-inset-right)) + 58px); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 104px); width:56px; height:56px; }
+  .tb[data-k="quake"] { right:max(18px, env(safe-area-inset-right)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 108px); width:56px; height:56px; }
+  .tb[data-k="f"] { left:calc(max(18px, env(safe-area-inset-left)) + 178px); bottom:max(26px, env(safe-area-inset-bottom)); width:52px; height:52px; font-size:16px; font-weight:700; font-family:var(--serif); }
+  body:not(.playing) #touch { display:none !important; }
+  #rotate { display:none; position:fixed; inset:0; z-index:9; background:rgba(5,3,7,.95); color:#f6dcaa; font-family:var(--serif); letter-spacing:.14em; text-align:center; padding:20vh 24px; font-size:18px; line-height:1.8; }
+  @media (orientation:portrait) { body.touch.playing #rotate { display:block; } }
+  body.touch #skills { display:none; }
+  body.touch #brand { display:none; }
+  body.touch #bars { top:8px; left:10px; width:190px; padding:6px 9px; } body.touch #obj { display:none; } body.touch .bar { height:10px; margin:3px 0; } body.touch .bar b { font-size:9px; line-height:10px; }
+  body.touch #right { width:124px; right:8px; top:8px; } body.touch #mini { width:116px; height:87px; } body.touch #plist { font-size:10.5px; padding:5px 7px; margin-top:4px; }
+  body.touch #feed { bottom:auto; top:76px; left:10px; width:34vw; font-size:10.5px; justify-content:flex-start; }
+  body.touch #feed div:nth-last-child(n+4) { display:none; }
+  body.touch #boss { top:4px; width:calc(100vw - 480px); min-width:200px; } body.boss #zone { display:none; } body.touch #boss .nm { font-size:11px; margin-bottom:2px; } body.touch #boss .bar { height:10px; }
+  body.touch #zone { top:0; height:72px; font-size:12px; }
+  body.touch #center { top:26%; } body.touch #center .big { font-size:24px; }
+
+  @media (max-height:520px) and (orientation:landscape) {
+    #menu { flex-direction:row; align-items:center; justify-content:center; gap:10px; padding:8px; }
+    #menu .banner { width:min(47vw, 130vh); flex:none; } #menu .card { width:min(48vw, 420px); max-height:96vh; overflow-y:auto; margin-top:0; padding:12px 16px 14px; }
+    #menu .help { display:none; } .skinopt canvas { width:70px; height:86px; } button.big { height:52px; margin-top:10px; }
+  }
 </style>
 </head>
 <body>
@@ -67,14 +126,15 @@
 
 <div id="hud">
   <div id="hurt"></div>
+  <div id="brand" class="plate">THIÊN TÔNG HONOR</div>
   <div id="bars" class="panel">
     <div class="bar" id="hpbar"><i></i><b>HP</b></div>
     <div class="bar" id="stbar"><i></i><b>SỨC BỀN</b></div>
     <div id="keys"><span style="color:var(--dim)">Chìa khoá</span><span class="key" data-k="0">🗝</span><span class="key" data-k="1">🗝</span><span class="key" data-k="2">🗝</span></div>
     <div id="obj"></div>
   </div>
-  <div id="zone"></div>
-  <div id="boss"><div id="bossname">VUA HỒN MA</div><div class="bar"><i></i></div></div>
+  <div id="zone" class="plate"></div>
+  <div id="boss"><div class="nm" id="bossname">VUA HỒN MA</div><div class="bar"><i></i></div></div>
   <div id="right">
     <div class="panel"><canvas id="mini" width="64" height="48"></canvas></div>
     <div id="plist" class="panel"></div>
@@ -85,11 +145,21 @@
   <div id="center"></div>
 </div>
 
+<div id="touch">
+  <div id="joy"><div class="base"></div><div id="knob"></div></div>
+  <div class="tb" data-k="slash">🌙<div class="cd"></div><span class="cdt"></span></div>
+  <div class="tb" data-k="dash">💨<div class="cd"></div><span class="cdt"></span></div>
+  <div class="tb" data-k="burst">💥<div class="cd"></div><span class="cdt"></span></div>
+  <div class="tb" data-k="quake">⛓<div class="cd"></div><span class="cdt"></span></div>
+  <div class="tb" data-k="bolt">🟣<div class="cd"></div><span class="cdt"></span></div>
+  <div class="tb" data-k="f">CỨU</div>
+</div>
+<div id="rotate">XOAY NGANG ĐIỆN THOẠI<br>ĐỂ CHƠI THIÊN TÔNG HONOR<br>↻</div>
+
 <div id="menu">
+  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HONOR</div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
   <div class="card panel">
-    <h1>HOLLOW ESTATE</h1>
-    <div class="sub">DINH THỰ HOANG · CO-OP KINH DỊ 1–8 NGƯỜI</div>
-    <label>TÊN CỦA BẠN</label>
+    <label style="margin-top:0">TÊN CỦA BẠN</label>
     <input class="f" id="name" maxlength="14" placeholder="Survivor" autocomplete="off">
     <label>MÃ PHÒNG (cùng mã = cùng một ván)</label>
     <input class="f" id="room" maxlength="12" placeholder="LOBBY" autocomplete="off">
@@ -98,10 +168,10 @@
       <div class="skinopt" data-s="0"><canvas id="sk0" width="90" height="110"></canvas>BÓNG ĐÊM<br><span style="opacity:.6">cầu tím · chém cung</span></div>
       <div class="skinopt" data-s="1"><canvas id="sk1" width="90" height="110"></canvas>HUYẾT HOA<br><span style="opacity:.6">giáo đỏ · hiệu ứng riêng</span></div>
     </div>
-    <button id="play" disabled>ĐANG TẢI ASSET...</button>
+    <button class="big" id="play" disabled>ĐANG TẢI...</button>
     <div id="loadbar"><i></i></div>
     <div id="err"></div>
-    <div class="help">
+    <div class="help kb">
       <b>WASD</b> di chuyển · <b>Shift</b> chạy<br>
       <b>Chuột trái</b> bắn cầu bóng tối<br>
       <b>Chuột phải</b> chém cung<br>
@@ -112,11 +182,20 @@
       <b>Enter</b> chat · <b>Tab</b> xem đồng đội<br>
       <b>M</b> bật/tắt âm thanh
     </div>
+    <div class="help touchhelp" style="columns:1">
+      <b>Cần trái</b>: di chuyển (đẩy hết cỡ = chạy)<br>
+      <b>Nút tím lớn</b>: bắn, tự nhắm quái gần nhất — kéo ngón tay để nhắm tay<br>
+      <b>🌙 💥 ⛓ 💨</b>: chém · nổ · đập đất · lướt (tự nhắm)<br>
+      <b>CỨU</b>: giữ cạnh đồng đội đang gục
+    </div>
     <div class="help" style="columns:1;margin-top:10px">Tìm <b>3 chìa khoá</b> (nghĩa địa → dinh thự → hầm tế lễ), mở cổng hầm mộ ở đầm lầy phía đông bắc, hạ <b>Vua Hồn Ma</b> hoặc chạy thoát cùng nhau.</div>
   </div>
 </div>
 
-<div id="overlay"><div class="card panel"><h1 id="ovt" style="font-size:30px"></h1><div class="sub" id="ovs"></div><div id="ovb" style="font-size:13px;line-height:1.8"></div></div></div>
+<div id="overlay"><div class="ovwrap">
+  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1" id="ovt"></div><div class="t2" id="ovs"></div></div></div>
+  <div id="ovb" class="card panel" style="font-size:13px;line-height:1.8"></div>
+</div></div>
 
 <script src="shared.js"></script>
 <script src="client.js"></script>

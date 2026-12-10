@@ -1,4 +1,4 @@
-# HOLLOW ESTATE – Dinh Thự Hoang (co-op kinh dị 1–8 người)
+# THIÊN TÔNG HONOR (co-op kinh dị 1–8 người)
 
 Game top-down pixel-art, chơi trên trình duyệt, multiplayer realtime qua WebSocket.
 **Không cần cài thư viện nào** – chỉ cần Node.js ≥ 18.
@@ -62,5 +62,6 @@ Chế độ dev: `HE_DEBUG=1 node server/index.js` đặt sẵn 1 ghoul, 1 stalk
 
 ## Ghi chú
 
-* Chưa có điều khiển cảm ứng (chỉ bàn phím + chuột).
+* **Điện thoại:** tự bật giao diện cảm ứng (cần analog trái, nút bắn lớn tự nhắm quái gần nhất – kéo ngón tay trên nút để nhắm tay, 4 nút kỹ năng, nút CỨU). Nên xoay ngang; game tự xin toàn màn hình.
+* Khung UI (banner tiêu đề, nameplate) lấy từ ảnh bạn gửi: `public/assets/ui_title.png`, `ui_plate.png`.
 * Skin tím có thêm 12 frame đi ngang (hàng 3–4 của sheet skin 2) nhưng chưa dùng vì đã có walk/run 8 frame từ sheet đầu.

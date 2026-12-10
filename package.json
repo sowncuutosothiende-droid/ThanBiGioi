@@ -1,9 +1,14 @@
 {
-  "name": "hollow-estate",
+  "name": "thien-tong-honor",
   "version": "1.0.0",
-  "description": "Co-op multiplayer pixel-art horror survival (Node + WebSocket, zero dependencies)",
+  "description": "Thiên Tông Honor - co-op multiplayer pixel-art horror (Node + WebSocket, zero dependencies)",
   "main": "server/index.js",
-  "scripts": { "start": "node server/index.js", "test": "node tools/smoketest.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tools/smoketest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "license": "MIT"
 }

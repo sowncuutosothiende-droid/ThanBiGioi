@@ -35,12 +35,13 @@
     pentagram_stand: [255, 40, 70, 210], wisp_blue: [90, 200, 255, 150], wisp_green: [100, 255, 170, 150], wisp_red: [255, 60, 70, 150], wisp_grey: [200, 210, 230, 120],
   };
 
+  const touch = { on: false, mx: 0, my: 0, sprint: false, f: false, fire: false, aim: null, lastDir: 0 };
   // ------------------------------------------------------------------ canvas sizing
   let W = 0, H = 0, DPR = 1, S = 1, ZOOM = 1;
   const dk = document.createElement('canvas');
   const dkc = dk.getContext('2d');
   function resize() {
-    DPR = Math.min(2, window.devicePixelRatio || 1);
+    DPR = Math.min(touch.on ? 1.5 : 2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     ZOOM = clamp(H / 640, 0.85, 1.7);
@@ -241,7 +242,7 @@
   }
   function showDisconnected() {
     $('ovt').textContent = 'MẤT KẾT NỐI'; $('ovs').textContent = 'SERVER ĐÃ NGẮT';
-    $('ovb').innerHTML = '<button onclick="location.reload()">VÀO LẠI</button>'; $('overlay').style.display = 'grid';
+    $('ovb').innerHTML = '<button class="big" onclick="location.reload()">VÀO LẠI</button>'; $('overlay').style.display = 'flex';
   }
 
   function onSnapshot(s) {
@@ -372,7 +373,15 @@
 
   function mouseWorld() { return { x: cam.x + (mouse.x - W / 2) / ZOOM, y: cam.y + (mouse.y - H / 2) / ZOOM }; }
   function aimInfo() {
-    const m = mouseWorld(); const px = loc.x, py = loc.y - 14;
+    const px = loc.x, py = loc.y - 14;
+    if (touch.on) {
+      if (touch.aim !== null) return { a: touch.aim, d: 210 };       // finger dragged on the attack button
+      let best = null, bd = 430 * 430;                                 // otherwise: nearest monster in range
+      if (lastSnap) for (const e of lastSnap.e) { const d2 = (e[2] - loc.x) * (e[2] - loc.x) + (e[3] - loc.y) * (e[3] - loc.y); if (d2 < bd) { bd = d2; best = e; } }
+      if (best) return { a: Math.atan2(best[3] - py, best[2] - px), d: Math.sqrt(bd) };
+      return { a: touch.lastDir, d: 200 };                             // otherwise: where we are walking
+    }
+    const m = mouseWorld();
     return { a: Math.atan2(m.y - py, m.x - px), d: Math.hypot(m.x - px, m.y - py) };
   }
   function canAct() { return loc.ready && loc.st === 0 && !loc.act; }
@@ -391,9 +400,10 @@
   function stepLocal() {
     for (const k in lcd) lcd[k] = Math.max(0, lcd[k] - DT);
     // auto-fire while holding mouse
-    if (mouse.l) queueSkill('bolt'); else if (mouse.r) queueSkill('slash');
+    if (mouse.l || touch.fire) queueSkill('bolt'); else if (mouse.r) queueSkill('slash');
     let mx = 0, my = 0;
     if (!chatOpen) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); my = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); }
+    if (touch.on && (touch.mx || touch.my)) { mx = touch.mx; my = touch.my; }
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     const moving = ml > 0.05;
     let vx = 0, vy = 0, sprint = false;
@@ -401,7 +411,7 @@
     loc.aim = ai.a;
     if (loc.ready && loc.st === 0) {
       let speed = C.WALK;
-      sprint = !!(keys.ShiftLeft || keys.ShiftRight) && moving && meInfo.st > 4 && !loc.act;
+      sprint = !!(keys.ShiftLeft || keys.ShiftRight || touch.sprint) && moving && meInfo.st > 4 && !loc.act;
       if (sprint) speed = C.SPRINT;
       if (loc.act && loc.act.k !== 'dash') speed *= 0.35;
       speed *= speedMultAt(map, loc.x, loc.y);
@@ -416,7 +426,7 @@
     hist.push({ seq, vx, vy });
     if (hist.length > 90) hist.shift();
     if (ws && ws.readyState === 1) {
-      const msg = { t: 'in', seq, mx: Math.round(mx * 100) / 100, my: Math.round(my * 100) / 100, sp: sprint ? 1 : 0, f: keys.KeyF ? 1 : 0, aim: Math.round(ai.a * 100) / 100 };
+      const msg = { t: 'in', seq, mx: Math.round(mx * 100) / 100, my: Math.round(my * 100) / 100, sp: sprint ? 1 : 0, f: keys.KeyF || touch.f ? 1 : 0, aim: Math.round(ai.a * 100) / 100 };
       if (pendingSk.length) msg.sk = pendingSk;
       ws.send(JSON.stringify(msg));
     }
@@ -576,7 +586,7 @@
     } else target = { x: loc.x, y: loc.y };
     const lx = target.x, ly = target.y - 14;
     const m = mouseWorld();
-    const lead = loc.st === 0 ? 0.14 : 0;
+    const lead = loc.st === 0 && !touch.on ? 0.14 : 0;
     const ax = lx + clamp((m.x - lx) * lead, -70, 70), ay = ly + clamp((m.y - ly) * lead, -50, 50);
     cam.x = lerp(cam.x, ax, 1 - Math.pow(0.0006, dt)); cam.y = lerp(cam.y, ay, 1 - Math.pow(0.0006, dt));
     const halfW = W / 2 / ZOOM, halfH = H / 2 / ZOOM;
@@ -648,8 +658,11 @@
       const bolt = q.kind === 0, red = bolt && q.skin === 1;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(bolt ? (red ? glow(255, 60, 70) : glow(190, 110, 255)) : glow(255, 50, 80), q.x - (bolt ? 34 : 44), q.y - (bolt ? 34 : 44), bolt ? 68 : 88, bolt ? 68 : 88);
-      if (!red) { ctx.fillStyle = bolt ? '#f1d8ff' : '#ffb0b8'; ctx.beginPath(); ctx.arc(q.x, q.y, bolt ? 6 : 8, 0, TAU); ctx.fill(); }
+      if (!red && bolt) { ctx.fillStyle = '#f1d8ff'; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, TAU); ctx.fill(); }
       ctx.restore();
+      if (!bolt) { // boss shadow orb: dark core, red rim
+        ctx.save(); ctx.fillStyle = '#1a0006'; ctx.strokeStyle = '#ff3b50'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(q.x, q.y, 8 + Math.sin(t * 20) * 1.2, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
       if (red) vfxFrame(ctx, { row: 'beam', x: q.x, y: q.y, a: q.a, sc: 0.46, t: 0 }, 1 + (Math.floor(t * 18) % 2), 1);
       if (Math.random() < 0.9) particles.push({ x: q.x, y: q.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.35, max: 0.35, size: bolt ? 4 : 5, col: red ? '#ff4a4a' : bolt ? '#b36bff' : '#ff4060', g: 0, glow: true });
     }
@@ -733,8 +746,8 @@
     }
     ctx.globalAlpha = 1;
     // aim reticle
-    if (loc.st === 0 && started) {
-      ctx.strokeStyle = 'rgba(200,140,255,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 9, 0, TAU); ctx.moveTo(mouse.x - 14, mouse.y); ctx.lineTo(mouse.x - 5, mouse.y); ctx.moveTo(mouse.x + 5, mouse.y); ctx.lineTo(mouse.x + 14, mouse.y); ctx.moveTo(mouse.x, mouse.y - 14); ctx.lineTo(mouse.x, mouse.y - 5); ctx.moveTo(mouse.x, mouse.y + 5); ctx.lineTo(mouse.x, mouse.y + 14); ctx.stroke();
+    if (loc.st === 0 && started && !touch.on) {
+      ctx.strokeStyle = 'rgba(255,120,140,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 9, 0, TAU); ctx.moveTo(mouse.x - 14, mouse.y); ctx.lineTo(mouse.x - 5, mouse.y); ctx.moveTo(mouse.x + 5, mouse.y); ctx.lineTo(mouse.x + 14, mouse.y); ctx.moveTo(mouse.x, mouse.y - 14); ctx.lineTo(mouse.x, mouse.y - 5); ctx.moveTo(mouse.x, mouse.y + 5); ctx.lineTo(mouse.x, mouse.y + 14); ctx.stroke();
     }
     if (ping) { ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(200,200,220,.5)'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(ping + ' ms', W - 12, H - 10); }
     return { zone, v };
@@ -793,6 +806,7 @@
       bar.appendChild(d); skEls.push({ k, d, cd: d.querySelector('.cd'), t: d.querySelector('.cdt') });
     });
   }
+  const tbEls = [...document.querySelectorAll('.tb')].map((el) => ({ el, k: SK[el.dataset.k] ? el.dataset.k : null, cd: el.querySelector('.cd'), t: el.querySelector('.cdt') }));
   let hudT = 0;
   function updateHud(info, dt) {
     hudT -= dt; if (hudT > 0) return; hudT = 0.08;
@@ -805,6 +819,11 @@
       s.cd.style.height = (c > 0 ? (c / max) * 100 : 0) + '%'; s.t.textContent = c > 0.05 ? c.toFixed(c < 3 ? 1 : 0) : '';
       s.d.classList.toggle('ready', c <= 0.05 && loc.st === 0);
     }
+    for (const t of tbEls) {
+      if (!t.k) continue; const c = lcd[t.k], max = SK[t.k].cd;
+      t.cd.style.height = (c > 0 ? (c / max) * 100 : 0) + '%'; t.t.textContent = c > 0.05 ? c.toFixed(c < 3 ? 1 : 0) : '';
+      t.el.classList.toggle('ready', c <= 0.05 && loc.st === 0);
+    }
     if (!lastSnap) return;
     const g = lastSnap.g, kn = g.keys.filter(Boolean).length;
     document.querySelectorAll('#keys .key').forEach((el) => el.classList.toggle('got', !!g.keys[+el.dataset.k]));
@@ -814,8 +833,8 @@
     else obj = ['Mục tiêu: tìm Chìa Khoá Gỉ ở nhà mộ trong nghĩa địa.', 'Mục tiêu: tìm Chìa Khoá Bạc trong thư viện của dinh thự (bàn dính máu).', 'Mục tiêu: xuống hầm, lấy Chìa Khoá Vàng trên bàn thờ Phòng Tế Lễ.'][kn] || '';
     // keys are picked in any order; just point at the nearest missing one
     $('obj').textContent = obj + (g.st === 'play' ? `  [${kn}/3] ⏱ ${Math.floor(g.time / 60)}:${String(g.time % 60).padStart(2, '0')}` : '');
-    const b = $('boss');
-    if (g.boss) { b.style.display = 'block'; b.lastElementChild.firstElementChild.style.width = clamp(g.boss[0] / g.boss[1] * 100, 0, 100) + '%'; } else b.style.display = 'none';
+    const b = $('boss'); document.body.classList.toggle('boss', !!g.boss);
+    if (g.boss) { b.style.display = 'block'; b.querySelector('.bar i').style.width = clamp(g.boss[0] / g.boss[1] * 100, 0, 100) + '%'; } else b.style.display = 'none';
     // players list
     let html = '';
     for (const p of lastSnap.p) {
@@ -872,7 +891,7 @@
   }
 
   function showEnd(s) {
-    const o = $('overlay'); o.style.display = 'grid'; o.dataset.end = '1';
+    const o = $('overlay'); o.style.display = 'flex'; o.dataset.end = '1';
     const won = s.g.st === 'won';
     $('ovt').textContent = won ? 'THOÁT ĐƯỢC!' : 'TẤT CẢ ĐÃ CHẾT'; $('ovt').style.color = won ? '#7cf0cf' : '#ff5a6e';
     $('ovs').textContent = won ? 'HẦM MỘ ĐÃ ĐÓNG LẠI SAU LƯNG BẠN' : 'DINH THỰ NUỐT CHỬNG THÊM MỘT LINH HỒN';
@@ -902,6 +921,44 @@
     if (now - lastPing > 2000 && ws && ws.readyState === 1) { lastPing = now; ws.send(JSON.stringify({ t: 'ping', c: now })); }
   }
 
+  // ------------------------------------------------------------------ touch controls
+  function enableTouch() {
+    if (touch.on) return; touch.on = true; document.body.classList.add('touch'); $('touch').style.display = 'block'; resize();
+  }
+  if ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || /[?&]touch=1/.test(location.search)) enableTouch();
+  addEventListener('touchstart', enableTouch, { once: true, passive: true });
+  {
+    const joy = $('joy'), knob = $('knob'), JR = 56; let joyId = null;
+    const joyMove = (e) => {
+      const r = joy.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), k = d > JR ? JR / d : 1; dx *= k; dy *= k;
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      let mx = dx / JR, my = dy / JR; const m = Math.hypot(mx, my);
+      if (m < 0.16) { mx = my = 0; } else touch.lastDir = Math.atan2(my, mx);
+      touch.mx = mx; touch.my = my; touch.sprint = m > 0.93;
+    };
+    const joyEnd = (e) => { if (e.pointerId !== joyId) return; joyId = null; touch.mx = touch.my = 0; touch.sprint = false; knob.style.transform = ''; };
+    joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); AU.resume(); joyMove(e); e.preventDefault(); });
+    joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+    joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+    document.querySelectorAll('.tb').forEach((b) => {
+      const k = b.dataset.k; let pid = null, cx = 0, cy = 0;
+      b.addEventListener('pointerdown', (e) => {
+        pid = e.pointerId; b.setPointerCapture(pid); b.classList.add('down'); AU.resume(); e.preventDefault();
+        const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+        if (k === 'f') touch.f = true; else if (k === 'bolt') touch.fire = true; else queueSkill(k);
+      });
+      b.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid || k !== 'bolt') return;
+        const dx = e.clientX - cx, dy = e.clientY - cy; touch.aim = Math.hypot(dx, dy) > 30 ? Math.atan2(dy, dx) : null;
+      });
+      const up = (e) => { if (e.pointerId !== pid) return; pid = null; b.classList.remove('down'); if (k === 'f') touch.f = false; if (k === 'bolt') { touch.fire = false; touch.aim = null; } };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    });
+    // block the browser's own gestures (pinch zoom / pull-to-refresh) during play
+    document.addEventListener('touchmove', (e) => { if (started) e.preventDefault(); }, { passive: false });
+  }
+
   // ------------------------------------------------------------------ menu
   const nameIn = $('name'), roomIn = $('room'), play = $('play');
   let mySkin = 0;
@@ -926,7 +983,8 @@ function drawSkinPreviews() {
       await connect(name, room, mySkin);
       names.set(myId, { name, skin: mySkin });
       buildSkillBar();
-      $('menu').style.display = 'none'; $('hud').style.display = 'block'; started = true;
+      $('menu').style.display = 'none'; $('hud').style.display = 'block'; started = true; document.body.classList.add('playing');
+      if (touch.on) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* ignore */ } }
       history.replaceState(null, '', '#' + encodeURIComponent(room.toUpperCase()));
       feed('Phòng ' + room.toUpperCase() + ' — gửi link này cho bạn bè để cùng chơi.', 'sys');
     } catch (e) { $('err').textContent = e.message; play.disabled = false; play.textContent = 'VÀO GAME'; }
