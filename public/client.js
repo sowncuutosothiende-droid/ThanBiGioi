@@ -35,18 +35,22 @@
     pentagram_stand: [255, 40, 70, 210], wisp_blue: [90, 200, 255, 150], wisp_green: [100, 255, 170, 150], wisp_red: [255, 60, 70, 150], wisp_grey: [200, 210, 230, 120],
   };
 
-  const touch = { on: false, mx: 0, my: 0, sprint: false, f: false, fLatch: 0, fire: false, aim: null, lastDir: 0 };
+  const touch = { on: false, mx: 0, my: 0, sprint: false, f: false, fLatch: 0, fire: false, aim: null, lastDir: 0, lastAt: -9999, seen: false, count: 0 };
   // ------------------------------------------------------------------ canvas sizing
   let W = 0, H = 0, DPR = 1, S = 1, ZOOM = 1;
   const dk = document.createElement('canvas');
   const dkc = dk.getContext('2d');
+  // mức đồ hoạ: 0 = cao, 1 = vừa, 2 = thấp (nút FIX LAG chuyển vòng quanh)
+  let perf = 0; try { perf = clamp(+localStorage.getItem('he_perf') || 0, 0, 2); } catch (e) { /* ignore */ }
+  const PERF_NAME = ['CAO', 'VỪA', 'THẤP'];
+  const PERF_DPR = { get 0() { return touch.on ? 1.5 : 2; }, 1: 1, 2: 0.75 }, PERF_DK = [2, 3, 4], PERF_PART = [900, 350, 120];
   function resize() {
-    DPR = Math.min(touch.on ? 1.5 : 2, window.devicePixelRatio || 1);
+    DPR = Math.min(PERF_DPR[perf], window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     ZOOM = clamp(H / 640, 0.85, 1.7);
     S = ZOOM * DPR;
-    dk.width = Math.ceil(canvas.width / 2); dk.height = Math.ceil(canvas.height / 2);
+    dk.width = Math.ceil(canvas.width / PERF_DK[perf]); dk.height = Math.ceil(canvas.height / PERF_DK[perf]);
   }
   window.addEventListener('resize', resize);
   resize();
@@ -370,7 +374,7 @@
   addEventListener('keyup', (e) => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  canvas.addEventListener('mousedown', (e) => { if (!started) return; mouse.x = e.clientX; mouse.y = e.clientY; if (e.button === 0) { mouse.l = true; } if (e.button === 2) { mouse.r = true; } AU.resume(); });
+  canvas.addEventListener('mousedown', (e) => { if (!started || (touch.on && performance.now() - touch.lastAt < 900)) return; mouse.x = e.clientX; mouse.y = e.clientY; if (e.button === 0) { mouse.l = true; } if (e.button === 2) { mouse.r = true; } AU.resume(); });
   addEventListener('mouseup', (e) => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   function openChat() { chatOpen = true; const c = $('chatin'); c.style.display = 'block'; c.style.bottom = '-12px'; const i = c.firstElementChild; i.value = ''; i.focus(); }
@@ -409,6 +413,8 @@
   let acc = 0, lastFrame = 0, lastPing = 0;
   function stepLocal() {
     for (const k in lcd) lcd[k] = Math.max(0, lcd[k] - DT);
+    // chống kẹt: không còn ngón tay nào chạm màn hình mà joystick/nút vẫn "giữ" -> nhả hết
+    if (touch.on && touch.seen && touch.count === 0 && (touch.mx || touch.my || touch.fire || touch.f || touch.aim !== null)) releaseTouch();
     // auto-fire while holding mouse
     if (mouse.l || touch.fire) queueSkill('bolt'); else if (mouse.r) queueSkill('slash');
     let mx = 0, my = 0;
@@ -713,7 +719,7 @@
 
     // glow lights (additive colour) ----------------------------------------------------
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const p of lightProps) {
+    if (perf < 2) for (const p of lightProps) {
       if (p.x < vx0 - 200 || p.x > vx1 + 200 || p.y < vy0 - 200 || p.y > vy1 + 200) continue;
       const L = LIGHTS[p.n]; if (!L) continue;
       const fl = 1 + Math.sin(t * 9 + p.x * 0.3) * 0.05 + Math.sin(t * 23 + p.y) * 0.04;
@@ -731,7 +737,7 @@
     dkc.globalCompositeOperation = 'source-over'; dkc.setTransform(1, 0, 0, 1, 0, 0);
     dkc.fillStyle = outdoor ? `rgba(6,8,24,${ambient})` : `rgba(4,2,9,${ambient})`; dkc.fillRect(0, 0, dk.width, dk.height);
     dkc.globalCompositeOperation = 'destination-out';
-    const ds = S / 2, dox = dk.width / 2 - camX * ds, doy = dk.height / 2 - camY * ds;
+    const ds = S / PERF_DK[perf], dox = dk.width / 2 - camX * ds, doy = dk.height / 2 - camY * ds;
     const cut = (x, y, r, a) => { dkc.globalAlpha = a; dkc.drawImage(sprites.cut, (x * ds + dox) - r * ds, (y * ds + doy) - r * ds, r * 2 * ds, r * 2 * ds); };
     for (const p of lightProps) {
       if (p.x < vx0 - 300 || p.x > vx1 + 300 || p.y < vy0 - 300 || p.y > vy1 + 300) continue;
@@ -756,9 +762,11 @@
     ctx.drawImage(dk, 0, 0, canvas.width, canvas.height);
 
     // screen-space: vignette, name tags, floating text
-    const vg = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.35, canvas.width / 2, canvas.height / 2, canvas.height * 0.95);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.65)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (perf < 2) {
+      const vg = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.35, canvas.width / 2, canvas.height / 2, canvas.height * 0.95);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.65)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     if (loc.ready && lastSnap && loc.hp < 35 && loc.st === 0) { const a = (0.5 + 0.5 * Math.sin(t * 7)) * 0.35 * (1 - loc.hp / 35); ctx.fillStyle = `rgba(160,0,20,${a})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     for (const f of fxs) if (f.type === 'flash') { ctx.fillStyle = `rgba(150,255,190,${0.45 * (1 - f.t / f.dur)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
 
@@ -974,7 +982,7 @@
   function updateSim(dt) {
     tm += dt;
     for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; if (p.life <= 0) { particles.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 0.96; p.vy *= p.g ? 1 : 0.96; }
-    if (particles.length > 900) particles.splice(0, particles.length - 900);
+    if (particles.length > PERF_PART[perf]) particles.splice(0, particles.length - PERF_PART[perf]);
     for (let i = fxs.length - 1; i >= 0; i--) { fxs[i].t += dt; if (fxs[i].t >= fxs[i].dur) fxs.splice(i, 1); }
     for (let i = texts.length - 1; i >= 0; i--) { texts[i].t += dt; if (texts[i].t > 0.9) texts.splice(i, 1); }
     if (eState.size > 200) { const now = tm; for (const [k, s] of eState) if (now - s.seen > 5) eState.delete(k); }
@@ -998,24 +1006,52 @@
   }
   if ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || /[?&]touch=1/.test(location.search)) enableTouch();
   addEventListener('touchstart', enableTouch, { once: true, passive: true });
+  let releaseTouch = () => {};
   {
-    const joy = $('joy'), knob = $('knob'), JR = 56; let joyId = null;
-    const joyMove = (e) => {
-      const r = joy.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), k = d > JR ? JR / d : 1; dx *= k; dy *= k;
-      knob.style.transform = `translate(${dx}px,${dy}px)`;
-      let mx = dx / JR, my = dy / JR; const m = Math.hypot(mx, my);
-      if (m < 0.16) { mx = my = 0; } else touch.lastDir = Math.atan2(my, mx);
-      touch.mx = mx; touch.my = my; touch.sprint = m > 0.93;
+    const zone = $('joyzone'), joy = $('joy'), knob = $('knob'), JR = 48, DEAD = 0.22, SPR_ON = 1.35, SPR_OFF = 1.0;
+    let joyId = null, ox = 0, oy = 0;
+    const btns = [];
+    const resetJoyPos = () => { joy.style.left = joy.style.top = joy.style.bottom = ''; };
+    const releaseJoy = () => {
+      joyId = null; touch.mx = touch.my = 0; touch.sprint = false;
+      knob.style.transform = ''; joy.classList.remove('active', 'sprint'); resetJoyPos();
     };
-    const joyEnd = (e) => { if (e.pointerId !== joyId) return; joyId = null; touch.mx = touch.my = 0; touch.sprint = false; knob.style.transform = ''; };
-    joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); AU.resume(); joyMove(e); e.preventDefault(); });
-    joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
-    joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+    const joyMove = (e) => {
+      let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy);
+      const k = d > JR ? JR / d : 1;
+      knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+      if (d / JR > SPR_ON) touch.sprint = true; else if (d / JR < SPR_OFF) touch.sprint = false;
+      joy.classList.toggle('sprint', touch.sprint);
+      const m = Math.min(1, d / JR);
+      if (m < DEAD) { touch.mx = touch.my = 0; return; }
+      const m2 = (m - DEAD) / (1 - DEAD);                 // bỏ vùng chết rồi co giãn lại -> không giật khi vừa vượt vùng chết
+      touch.mx = dx / d * m2; touch.my = dy / d * m2;
+      touch.lastDir = Math.atan2(dy, dx);
+    };
+    // joystick nổi: chạm bất kỳ đâu ở nửa trái màn hình, tâm joystick = điểm chạm đầu tiên
+    zone.addEventListener('pointerdown', (e) => {
+      if (joyId !== null) return;
+      joyId = e.pointerId; try { zone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      AU.resume(); e.preventDefault();
+      ox = clamp(e.clientX, 100, Math.max(100, window.innerWidth * 0.4)); oy = clamp(e.clientY, 100, window.innerHeight - 100);
+      joy.style.left = (ox - 100) + 'px'; joy.style.top = (oy - 100) + 'px'; joy.style.bottom = 'auto';
+      joy.classList.add('active');
+      knob.style.transform = '';
+      touch.mx = touch.my = 0; touch.sprint = false;
+    });
+    zone.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) joyMove(e); });
+    zone.addEventListener('lostpointercapture', (e) => { if (e.pointerId === joyId) releaseJoy(); });
+    const endJoy = (e) => { if (e.pointerId === joyId) releaseJoy(); };
+    zone.addEventListener('pointerup', endJoy); zone.addEventListener('pointercancel', endJoy);
+    window.addEventListener('pointerup', endJoy, true); window.addEventListener('pointercancel', endJoy, true);
+
     document.querySelectorAll('.tb').forEach((b) => {
       const k = b.dataset.k; let pid = null, cx = 0, cy = 0;
+      const rel = () => { pid = null; b.classList.remove('down'); if (k === 'f') touch.f = false; if (k === 'bolt') { touch.fire = false; touch.aim = null; } };
+      btns.push(rel);
       b.addEventListener('pointerdown', (e) => {
-        pid = e.pointerId; b.setPointerCapture(pid); b.classList.add('down'); AU.resume(); e.preventDefault();
+        if (pid !== null) return;
+        pid = e.pointerId; try { b.setPointerCapture(pid); } catch (err) { /* ignore */ } b.classList.add('down'); AU.resume(); e.preventDefault();
         const r = b.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
         if (k === 'f') { touch.f = true; touch.fLatch = touch.fLatch ? 0 : nearDownedAlly() ? 1 : 0; } else if (k === 'bolt') touch.fire = true; else queueSkill(k);
       });
@@ -1023,11 +1059,52 @@
         if (e.pointerId !== pid || k !== 'bolt') return;
         const dx = e.clientX - cx, dy = e.clientY - cy; touch.aim = Math.hypot(dx, dy) > 30 ? Math.atan2(dy, dx) : null;
       });
-      const up = (e) => { if (e.pointerId !== pid) return; pid = null; b.classList.remove('down'); if (k === 'f') touch.f = false; if (k === 'bolt') { touch.fire = false; touch.aim = null; } };
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      const up = (e) => { if (e.pointerId === pid) rel(); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+      window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
     });
+
+    releaseTouch = () => { releaseJoy(); btns.forEach((f) => f()); mouse.l = mouse.r = false; };
+    // theo dõi số ngón tay thật sự đang chạm
+    const cnt = (e) => { touch.seen = true; touch.lastAt = performance.now(); touch.count = e.touches.length; if (touch.count === 0) releaseTouch(); };
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((n) => window.addEventListener(n, cnt, { passive: true, capture: true }));
+    // mọi tình huống làm mất sự kiện nhả tay -> nhả hết
+    window.addEventListener('blur', releaseTouch);
+    window.addEventListener('pagehide', releaseTouch);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) releaseTouch(); });
+    document.addEventListener('fullscreenchange', releaseTouch);
+    window.addEventListener('orientationchange', releaseTouch);
+    window.addEventListener('resize', releaseTouch);
     // block the browser's own gestures (pinch zoom / pull-to-refresh) during play
     document.addEventListener('touchmove', (e) => { if (started) e.preventDefault(); }, { passive: false });
+  }
+
+  // ------------------------------------------------------------------ FIX LAG
+  function fixLag(auto) {
+    // 1) đồng bộ lại mạng/dự đoán
+    if (snaps.length > 1) snaps.splice(0, snaps.length - 1);
+    if (snaps.length) snaps[0].t = performance.now();
+    acc = 0; lastFrame = performance.now();
+    loc.offX = loc.offY = 0;
+    if (lastSnap) { const me = (lastSnap.p || []).find((p) => p[0] === myId); if (me && loc.st === 0) { loc.x = me[1]; loc.y = me[2]; const ack = lastSnap.a[myId] || 0; while (hist.length && hist[0].seq <= ack) hist.shift(); const sim = { x: me[1], y: me[2] }; for (const h of hist) moveSlide(map, sim, h.vx * DT, h.vy * DT, C.PLAYER_R); loc.x = sim.x; loc.y = sim.y; } }
+    // 2) dọn hiệu ứng thừa
+    particles.length = 0; texts.length = 0; if (stains.length > 20) stains.splice(0, stains.length - 20);
+    eState.clear();
+    // 3) hạ đồ hoạ một bậc (vòng: CAO -> VỪA -> THẤP -> CAO)
+    perf = (perf + 1) % 3; try { localStorage.setItem('he_perf', String(perf)); } catch (e) { /* ignore */ }
+    resize();
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: performance.now() }));
+    feed('Fix lag xong · đồ hoạ: ' + PERF_NAME[perf] + (perf === 0 ? ' (bấm lại nếu vẫn lag)' : ''), 'sys');
+    const b = $('fixlag'); if (b) b.dataset.q = PERF_NAME[perf];
+  }
+  {
+    const b = $('fixlag');
+    if (b) {
+      b.dataset.q = PERF_NAME[perf];
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
+      b.addEventListener('click', (e) => { e.preventDefault(); fixLag(); });
+    }
+    addEventListener('keydown', (e) => { if (started && !chatOpen && e.code === 'KeyL' && !e.repeat) fixLag(); });
   }
 
   // ------------------------------------------------------------------ menu

@@ -1,5 +1,13 @@
 # THIÊN TÔNG HONOR v10 (co-op kinh dị 1–8 người)
 
+## v10.2 — joystick mới
+- Joystick cảm ứng dùng ảnh vòng gai + núm hồng ngọc (`ui_joy_ring.png`, `ui_joy_knob.png`), đã xoá logo Gemini (`tools/build_joystick.py`). Chạy nhanh: núm phát sáng vàng.
+
+## v10.1 — sửa di chuyển + FIX LAG
+- Joystick cảm ứng nổi: chạm bất kỳ đâu nửa trái màn hình, vùng chết rộng hơn, chạy nhanh chỉ khi kéo vượt vòng (knob vàng).
+- Hết tự chạy/tự bắn: nhả hết input khi mất ngón tay, mất focus, xoay màn, vào/ra toàn màn hình, đổi tab.
+- Nút ⚡ FIX LAG (phím L): đồng bộ lại + dọn hiệu ứng + giảm đồ hoạ theo vòng; nhớ mức đã chọn.
+
 ## v10 — thay đổi
 - HUD mới: khung gai + avatar nhân vật, thanh máu (có số, vệt mất máu), thanh sức bền, tên người chơi.
 - Sửa cứu đồng đội: tầm cứu 84px, người đi cứu thấy thanh tiến độ, gợi ý "Giữ F / Chạm CỨU".
@@ -38,6 +46,7 @@ Tìm **3 chìa khoá** (nhà mộ ở nghĩa địa → thư viện dinh thự �
 | Space | Lướt, bất tử ngắn, gây sát thương khi xuyên quái |
 | F (giữ cạnh đồng đội) | Cứu người đang gục (3s, họ chỉ gục được 35s) |
 | Enter / Tab / M | Chat / xem đồng đội khi đã chết / tắt âm |
+| L (hoặc nút ⚡ FIX LAG) | Sửa lag: đồng bộ lại mạng, dọn hiệu ứng, hạ đồ hoạ 1 bậc (CAO → VỪA → THẤP → CAO) |
 
 Ba nhân vật (chọn ở menu, chỉ khác hình ảnh/hiệu ứng, cùng chỉ số):
 **Bóng Đêm** (áo choàng tím), **Huyết Hoa** (giáo đỏ, VFX riêng: chùm tia, trăng khuyết, hoa bỉ ngạn, cột máu, ảnh dịch chuyển) và

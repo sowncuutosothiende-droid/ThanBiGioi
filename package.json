@@ -1,6 +1,6 @@
 {
   "name": "thien-tong-honor",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "description": "Thiên Tông Honor - co-op multiplayer pixel-art horror (Node + WebSocket, zero dependencies)",
   "main": "server/index.js",
   "scripts": {
