@@ -1,0 +1,1 @@
+{"char": {"cell": [200, 150], "ax": 100, "fy": 146, "dirs": ["front", "right", "back", "left"], "walkRow": 0, "standRow": 4}, "vfx": {"cell": [150, 225], "rows": ["frenzy", "sniff", "pounce", "roar"], "bottom": [true, true, true, false]}}
