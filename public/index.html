@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07050a">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Thiên Tông Honor</title>
+<title>Thiên Tông Horror</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
   :root { --bg:#07050a; --ink:#eadfda; --dim:#9a8a90; --acc:#d23a4c; --acc2:#8f1426; --gold:#e8c27a; --hp:#d8324a; --st:#3fd1b0;
           --serif: "Cinzel", "Trajan Pro", "Palatino Linotype", Georgia, "Times New Roman", serif;
@@ -54,7 +55,7 @@
   #storybtn:hover { color:#f6dcaa; }
 
   /* ---------- menu ---------- */
-  #menu, #overlay { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; padding:10px 10px 24px;
+  #menu, #overlay { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; padding:46px 10px 24px;
     background: radial-gradient(ellipse at 50% 28%, rgba(120,14,32,.42), rgba(6,3,8,.97) 66%); }
   #overlay { display:none; z-index:4; justify-content:center; background:rgba(5,3,7,.82); }
   .ovwrap { display:flex; flex-direction:column; align-items:center; width:100%; }
@@ -95,6 +96,8 @@
   #fixlag { position:absolute; left:50%; bottom:max(6px, env(safe-area-inset-bottom)); transform:translateX(-50%); pointer-events:auto; touch-action:manipulation; z-index:4; padding:6px 12px; font:700 11px/1 var(--sans); letter-spacing:.08em; color:#ffe38a; background:rgba(20,8,12,.78); border:1px solid #d99a1e; border-radius:14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #fixlag::after { content:' · ' attr(data-q); color:#9fe8cf; font-weight:600; }
   #fixlag:active { transform:translateX(-50%) scale(.94); }
+  #mutebtn { position:absolute; left:calc(50% + 92px); bottom:max(6px, env(safe-area-inset-bottom)); pointer-events:auto; touch-action:manipulation; z-index:4; padding:5px 9px; font:700 13px/1 var(--sans); color:#ffe38a; background:rgba(20,8,12,.78); border:1px solid #d99a1e; border-radius:14px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  #mutebtn:active { transform:scale(.94); }
   body.touch #fixlag { padding:5px 10px; font-size:10px; }
   #hurt { position:fixed; inset:0; pointer-events:none; box-shadow: inset 0 0 160px 40px rgba(180,0,20,0); transition: box-shadow .25s; }
   #brand { position:absolute; left:10px; top:8px; width:218px; height:60px; display:flex; align-items:center; justify-content:center; padding:0 18px 3px;
@@ -175,7 +178,8 @@
   .tb[data-k="f"] { left:calc(max(18px, env(safe-area-inset-left)) + 176px); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 30px); width:60px; height:60px; font-size:16px; font-weight:700; font-family:var(--serif); }
   body:not(.playing) #touch { display:none !important; }
   #rotate { display:none; position:fixed; inset:0; z-index:9; background:rgba(5,3,7,.95); color:#f6dcaa; font-family:var(--serif); letter-spacing:.14em; text-align:center; padding:20vh 24px; font-size:18px; line-height:1.8; }
-  @media (orientation:portrait) { body.touch.playing #rotate { display:block; } }
+  @media (orientation:portrait) { body.touch #rotate { display:block; z-index:20; cursor:pointer; } }
+  #rotate .rtap { display:inline-block; margin-top:18px; padding:10px 22px; border:1px solid #d23a4c; border-radius:4px; font-size:13px; letter-spacing:.24em; color:#ffe9c0; background:rgba(120,14,32,.55); }
   body.touch #skills { display:none; }
   body.touch #brand { display:none; }
   body.touch #bars { top:2px; left:4px; width:230px; } body.touch #pname { font-size:7px; } body.touch #binfo { width:180px; margin-top:-10px; padding:4px 8px; } body.touch #hptxt { font-size:8px; } body.touch #obj { display:none; } body.touch .bar { height:10px; margin:3px 0; } body.touch .bar b { font-size:9px; line-height:10px; }
@@ -197,6 +201,61 @@
     #menu .banner { width:min(47vw, 130vh); flex:none; } #menu .card { width:min(48vw, 420px); max-height:96vh; overflow-y:auto; margin-top:0; padding:12px 16px 14px; }
     #menu .help { display:none; } .skinopt canvas { width:70px; height:86px; } button.big { height:52px; margin-top:10px; }
   }
+
+  /* ---------- màn hình tiêu đề (ảnh ngang + 4 nút) ---------- */
+  #title { position:fixed; inset:0; z-index:6; overflow:hidden; background:#07050a; --bw:min(32vw, 58vh, 440px); }
+  #title .bg { position:absolute; inset:-3%; background:url(assets/title_bg.jpg) center/cover no-repeat; animation:tzoom 28s ease-in-out infinite alternate; }
+  @keyframes tzoom { from { transform:scale(1) } to { transform:scale(1.07) translate(-1%,-.6%) } }
+  #title .vig { position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(ellipse at 60% 46%, transparent 36%, rgba(4,2,6,.8) 100%), linear-gradient(90deg, rgba(5,2,6,.86) 0%, rgba(5,2,6,.5) 34%, transparent 58%); }
+  #title .pulse { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 62% 40%, rgba(190,20,40,.22), transparent 55%); animation:tpulse 6s ease-in-out infinite alternate; mix-blend-mode:screen; }
+  @keyframes tpulse { from { opacity:.25 } to { opacity:.9 } }
+  #embers { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  #embers i { position:absolute; bottom:-12px; border-radius:50%; background:radial-gradient(circle, #ffd98a, rgba(255,120,40,0) 70%); opacity:0; animation:ember linear infinite; }
+  @keyframes ember { 0% { transform:translate(0,0); opacity:0 } 12% { opacity:.9 } 100% { transform:translate(var(--dx), -108vh); opacity:0 } }
+  #tcol { position:absolute; left:max(4vw, env(safe-area-inset-left)); top:50%; transform:translateY(-50%); width:calc(var(--bw) * 1.12); display:flex; flex-direction:column; align-items:center; gap:calc(var(--bw) * .035); }
+  #tcol .banner { width:100%; margin:0; }
+  @container (max-width:300px) { .banner .t2 { display:none; } }
+  .tbtn { position:relative; isolation:isolate; width:var(--bw); aspect-ratio:318/63; flex:none; border:0; background:transparent; padding:0 0 .6% .3em; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1;
+    font-family:var(--serif); font-weight:700; font-size:calc(var(--bw) * .066); letter-spacing:.3em; color:#f6dcaa; text-shadow:0 0 10px rgba(230,30,50,.9), 0 1px 0 #000;
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,.65)); transition:transform .12s, filter .15s; }
+  .tbtn::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--img) center/100% 100% no-repeat; transition:filter .15s; }
+  .tbtn:hover::before, .tbtn:focus-visible::before { filter:brightness(1.4) saturate(1.2); }
+  .tbtn:focus-visible { outline:none; }
+  .tbtn:active { transform:scale(.97); }
+  .tbtn small { margin-top:3%; font:600 calc(var(--bw) * .031)/1 var(--sans); letter-spacing:.1em; color:#d9b9a8; text-shadow:0 1px 0 #000; max-width:92%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tbtn:disabled { filter:grayscale(.9) brightness(.55); cursor:not-allowed; }
+  .tbtn.tback { --bw:132px; font-size:11px; letter-spacing:.2em; position:fixed; left:max(10px, env(safe-area-inset-left)); top:max(8px, env(safe-area-inset-top)); z-index:7; }
+  #menu .tback { position:fixed; }
+  #tload { width:var(--bw); margin-top:calc(var(--bw) * .01); text-align:center; font-size:calc(var(--bw) * .03); letter-spacing:.2em; color:#b9a5a8; }
+  #tload i { display:block; height:2px; width:0; background:var(--acc); box-shadow:0 0 8px var(--acc); transition:width .2s; margin-bottom:5px; }
+  #tload.done { display:none; }
+  #tver { position:absolute; right:max(12px, env(safe-area-inset-right)); bottom:max(8px, env(safe-area-inset-bottom)); font-size:11px; letter-spacing:.2em; color:rgba(230,210,200,.55); text-shadow:0 1px 2px #000; }
+  @media (orientation:portrait) { #title { --bw:min(74vw, 440px); } #tcol { left:50%; transform:translate(-50%,-50%); } #title .vig { background:radial-gradient(ellipse at 50% 40%, rgba(4,2,6,.25) 20%, rgba(4,2,6,.85) 100%); } }
+  @media (max-height:430px) { .tbtn small { display:none; } }
+  @media (prefers-reduced-motion:reduce) { #title .bg, #title .pulse, #embers i { animation:none; } }
+
+  /* ---------- bảng cài đặt / âm thanh ---------- */
+  #tpanel { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:12px; background:rgba(4,2,6,.78); }
+  #tpanel.on { display:flex; animation:stIn .25s ease both; }
+  .tcard { width:min(460px, 94vw); max-height:94vh; overflow-y:auto; padding:18px 22px 20px; text-align:center; }
+  .tcard h3 { margin:0 0 6px; font-family:var(--serif); font-size:20px; letter-spacing:.3em; color:#f6dcaa; text-shadow:0 0 14px rgba(230,30,50,.85), 0 2px 0 #000; }
+  .trow { margin-top:14px; text-align:left; }
+  .trow .lab { display:flex; justify-content:space-between; align-items:baseline; font-size:11px; color:var(--dim); letter-spacing:.14em; margin-bottom:6px; }
+  .trow .lab b { color:#f0e2d4; font-size:12px; letter-spacing:.06em; }
+  .trow .hint { margin-top:5px; font-size:11px; color:#8a7880; line-height:1.5; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; padding:9px 4px; border:1px solid #4a1c26; background:#0d070a; color:var(--dim); font:inherit; font-size:12px; letter-spacing:.1em; border-radius:4px; cursor:pointer; }
+  .seg button.on { border-color:var(--acc); color:#fff; background:linear-gradient(#3a0d16,#1a060b); box-shadow:0 0 10px rgba(210,58,76,.3); }
+  input[type=range].rg { -webkit-appearance:none; appearance:none; width:100%; height:28px; margin:0; background:transparent; --p:50%; touch-action:pan-y; }
+  input[type=range].rg::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--p), #2a1218 var(--p)); box-shadow:inset 0 0 0 1px #000; }
+  input[type=range].rg::-moz-range-track { height:6px; border-radius:3px; background:linear-gradient(90deg, var(--acc) var(--p), #2a1218 var(--p)); }
+  input[type=range].rg::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; margin-top:-8px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffb0b8, #b01e34 60%, #5a0a16); border:1px solid #1a0005; box-shadow:0 0 10px rgba(255,60,90,.6); }
+  input[type=range].rg::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffb0b8, #b01e34 60%, #5a0a16); border:1px solid #1a0005; box-shadow:0 0 10px rgba(255,60,90,.6); }
+  .tcard .tbtn { --bw:min(210px, 70vw); margin:16px auto 0; font-size:13px; }
+  .tcard .tbtn.sm { --bw:min(230px, 80vw); margin-top:10px; font-size:11.5px; letter-spacing:.18em; }
+  #smsg { min-height:16px; margin-top:8px; font-size:12px; color:#7cf0cf; text-align:center; }
 </style>
 </head>
 <body>
@@ -204,7 +263,7 @@
 
 <div id="hud">
   <div id="hurt"></div>
-  <div id="brand" class="plate">THIÊN TÔNG HONOR</div>
+  <div id="brand" class="plate">THIÊN TÔNG HORROR</div>
   <div id="bars">
     <div id="pframe">
       <canvas id="avatar" width="128" height="128"></canvas>
@@ -230,6 +289,7 @@
   <div id="chatin"><input maxlength="80" placeholder="Nhắn cho đồng đội... (Enter gửi, Esc huỷ)"></div>
   <div id="center"></div>
   <button id="fixlag" type="button" title="Sửa lag (phím L)">⚡ FIX LAG</button>
+  <button id="mutebtn" type="button" title="Bật/tắt nhạc & âm thanh (phím M)">🔊</button>
 </div>
 
 <div id="touch">
@@ -242,10 +302,11 @@
   <div class="tb" data-k="bolt">🟣<div class="cd"></div><span class="cdt"></span></div>
   <div class="tb" data-k="f">CỨU</div>
 </div>
-<div id="rotate">XOAY NGANG ĐIỆN THOẠI<br>ĐỂ CHƠI THIÊN TÔNG HONOR<br>↻</div>
+<div id="rotate">XOAY NGANG ĐIỆN THOẠI<br>ĐỂ CHƠI THIÊN TÔNG HORROR<br>↻<br><span class="rtap">CHẠM ĐỂ XOAY NGANG</span></div>
 
-<div id="menu">
-  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HONOR <span style="font-size:.55em;color:#ffd24f;letter-spacing:.1em">v10</span></div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
+<div id="menu" style="display:none">
+  <button class="tbtn tback" id="menuback" type="button" style="--img:url(assets/ui_btn5.png)">‹ QUAY LẠI</button>
+  <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HORROR <span style="font-size:.55em;color:#ffd24f;letter-spacing:.1em">v10</span></div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
   <div class="card panel">
     <label style="margin-top:0">TÊN CỦA BẠN</label>
     <input class="f" id="name" maxlength="14" placeholder="Survivor" autocomplete="off">
@@ -272,7 +333,7 @@
       <b>Space</b> lướt (bất tử ngắn)<br>
       <b>F</b> giữ để cứu đồng đội<br>
       <b>Enter</b> chat · <b>Tab</b> xem đồng đội<br>
-      <b>M</b> bật/tắt âm thanh · <b>L</b> fix lag
+      <b>M</b> bật/tắt nhạc & âm thanh · <b>L</b> fix lag
     </div>
     <div class="help touchhelp" style="columns:1">
       <b>Chạm nửa trái màn hình</b>: cần di chuyển nổi (kéo vượt vòng = chạy, núm sáng vàng)<br>
@@ -294,6 +355,39 @@
   <div class="stbox panel"><div class="stch" id="stch"></div><h2 id="stt"></h2><div class="stx" id="stx"></div>
     <div class="stfoot"><span class="dots" id="stdots"></span><span id="sthint">CHẠM · SPACE ĐỂ TIẾP</span></div></div>
 </div>
+
+<div id="title">
+  <div class="bg"></div><div class="pulse"></div><div id="embers"></div><div class="vig"></div>
+  <div id="tcol">
+    <div class="banner"><img src="assets/ui_title.png" alt=""><div class="bt"><div class="t1">THIÊN TÔNG HORROR</div><div class="t2">Dinh thự hoang · co-op kinh dị 1–8 người</div></div></div>
+    <button class="tbtn" id="tb-new" type="button" style="--img:url(assets/ui_btn1.png)">BẮT ĐẦU</button>
+    <button class="tbtn" id="tb-cont" type="button" disabled style="--img:url(assets/ui_btn2.png)"><span class="lbl">TIẾP TỤC</span><small id="tcsub"></small></button>
+    <button class="tbtn" id="tb-set" type="button" style="--img:url(assets/ui_btn3.png)">CÀI ĐẶT</button>
+    <button class="tbtn" id="tb-aud" type="button" style="--img:url(assets/ui_btn4.png)">ÂM THANH</button>
+    <div id="tload"><i id="tbar"></i><span>ĐANG TẢI...</span></div>
+  </div>
+  <div id="tver">v10.5</div>
+</div>
+
+<div id="tpanel"><div class="tcard panel">
+  <h3 id="tptitle"></h3>
+  <div id="pset">
+    <div class="trow"><div class="lab">ĐỒ HOẠ</div><div class="seg" id="s-perf"><button data-v="0">CAO</button><button data-v="1">VỪA</button><button data-v="2">THẤP</button></div><div class="hint">Máy yếu / bị lag thì chọn THẤP. Nút ⚡ FIX LAG trong ván cũng đổi mức này.</div></div>
+    <div class="trow"><div class="lab">RUNG MÀN HÌNH</div><div class="seg" id="s-shake"><button data-v="1">BẬT</button><button data-v="0">TẮT</button></div></div>
+    <div class="trow"><div class="lab">TOÀN MÀN HÌNH + KHOÁ NGANG</div><div class="seg" id="s-fs"><button data-v="1">BẬT</button><button data-v="0">TẮT</button></div><div class="hint">Chỉ áp dụng trên điện thoại: tự vào toàn màn hình và xoay ngang khi chạm nút.</div></div>
+    <div class="trow"><div class="lab">DỮ LIỆU LƯU</div><div class="hint" id="s-saveinfo" style="margin:0 0 6px;font-size:12px;color:#c3a2a4"></div><div class="seg"><button id="s-del" type="button">XOÁ SAVE (tên · phòng · nhân vật)</button></div></div>
+    <div id="smsg"></div>
+  </div>
+  <div id="paud">
+    <div class="trow"><div class="lab">ÂM LƯỢNG TỔNG <b id="av-m"></b></div><input class="rg" id="a-m" type="range" min="0" max="100" step="5"></div>
+    <div class="trow"><div class="lab">NHẠC NỀN <b id="av-music"></b></div><input class="rg" id="a-music" type="range" min="0" max="100" step="5"></div>
+    <div class="trow"><div class="lab">HIỆU ỨNG · MÔI TRƯỜNG <b id="av-sfx"></b></div><input class="rg" id="a-sfx" type="range" min="0" max="100" step="5"></div>
+    <div class="trow"><div class="lab">TIẾNG</div><div class="seg" id="a-on"><button data-v="1">BẬT</button><button data-v="0">TẮT</button></div></div>
+    <button class="tbtn sm" id="a-test" type="button" style="--img:url(assets/ui_btn4.png)">NGHE THỬ</button>
+    <div class="hint" style="text-align:center;margin-top:8px">Tự lưu. Trong ván: phím M hoặc nút 🔊 để tắt/bật nhanh.</div>
+  </div>
+  <button class="tbtn" id="tpback" type="button" style="--img:url(assets/ui_btn5.png)">‹ QUAY LẠI</button>
+</div></div>
 
 <script src="shared.js"></script>
 <script src="client.js"></script>

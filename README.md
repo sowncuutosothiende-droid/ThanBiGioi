@@ -1,4 +1,26 @@
-# THIÊN TÔNG HONOR v10 (co-op kinh dị 1–8 người)
+# THIÊN TÔNG HORROR v10 (co-op kinh dị 1–8 người)
+
+## v10.6 — mp3 hiệu ứng riêng cho nhân vật, quái và nhạc boss
+Rà lại game thì thiếu: 3 nhân vật (Bóng Đêm / Huyết Hoa / Kim Tiền) cùng dùng **chung một tiếng synth** cho 5 skill, 4 loại quái chết cùng **một tiếng**, và Tiêu Dao Tử chưa có nhạc riêng. Đã thêm:
+- `public/assets/sfx/{bolt,slash,burst,quake,dash}_{0,1,2}.mp3` — 15 tiếng skill, mỗi nhân vật một chất riêng:
+  Bóng Đêm (0) tối, sub nặng, hụt hơi · Huyết Hoa (1) sắc, ướt, chói (tia, tiếng chém kim loại, hoa nở máu) · Kim Tiền (2) tiếng đồng/chiêng, xu leng keng, lửa.
+- `public/assets/sfx/die_{g,s,b,t}.mp3` — tiếng chết của ghoul (rên ọc ạch), stalker (rít), Vua Hồn Ma (gào dài rồi vỡ vụn), Tiêu Dao Tử (gầm sụp xuống).
+- `public/assets/music_tdt.mp3` — nhạc săn mồi 60s lặp liền mạch (nhịp tim, dây rít nghịch âm, tiếng khịt đánh hơi, riser vào điểm nối). Tự phát khi Tiêu Dao Tử còn sống trên bản đồ (kể cả vào phòng giữa chừng), fade-in 2s, nhạc nền thường tự nhỏ xuống 30%; boss chết / hết ván thì fade-out. Tắt bằng phím **M** / nút 🔊 như mọi âm thanh khác.
+- Client tải các mp3 1 lần rồi phát qua WebAudio (tiếng skill/quái đi theo thanh **HIỆU ỨNG**, nhạc boss đi theo thanh **NHẠC NỀN** ở màn hình ÂM THANH; nút nghe thử phát đúng tiếng nhân vật đang chọn) (có biến thiên tốc độ ±4% cho tiếng skill để đỡ lặp). **Thiếu file hoặc chưa tải xong thì tự dùng tiếng synth cũ**, nên không bao giờ mất tiếng. Chỉnh âm lượng từng loại: `SFXG` ở đầu khối audio trong `client.js`; âm lượng nhạc boss: số `0.6` trong `themeSync()` và `applyVol()`.
+- Tạo lại / chỉnh âm thanh: `python3 tools/make_sfx.py` (cần numpy, scipy, ffmpeg), hoặc `python3 tools/make_sfx.py bolt_1 die_t theme` để làm riêng vài file.
+
+## v10.5 — màn hình tiêu đề + cài đặt + âm thanh + save
+- Mở game là **màn hình tiêu đề ngang**: ảnh nền `assets/title_bg.jpg` (dựng 1920x1080 từ ảnh dọc), 4 nút khung gai `ui_btn1..4.png`: **BẮT ĐẦU** (mở form tên/phòng/nhân vật, có nút ‹ QUAY LẠI) · **TIẾP TỤC** (vào lại thẳng phòng + tên + nhân vật của lần chơi trước; xám nếu chưa có save) · **CÀI ĐẶT** · **ÂM THANH**.
+- **Save** (`localStorage he_save`): tên, mã phòng, nhân vật, giờ vào gần nhất, ghi mỗi lần vào ván thành công. Người chơi cũ (đã có `he_name`/`he_room`) tự có save. CÀI ĐẶT → XOÁ SAVE (chạm 2 lần).
+- **Cài đặt** (lưu `he_perf`, `he_opts`): đồ hoạ CAO/VỪA/THẤP, rung màn hình, toàn màn hình + khoá ngang (điện thoại).
+- **Âm thanh** (lưu `he_audio`): thanh trượt Tổng / Nhạc nền / Hiệu ứng + bật/tắt tiếng + nút nghe thử. Nhạc nền phát ngay từ màn hình tiêu đề sau lần chạm đầu.
+- **Mặc định ngang**: `manifest.webmanifest` (`orientation: landscape`, cài ra màn hình chính sẽ luôn ngang) + lần chạm đầu trên điện thoại tự vào toàn màn hình và khoá ngang (Chrome/Android). Đang dọc thì hiện lớp "XOAY NGANG" cả ở màn hình tiêu đề (iOS không khoá được hướng nên chỉ nhắc xoay).
+- Đổi ảnh nền: thay `assets/title_bg.jpg` (nên 16:9, nhân vật ở giữa vì cột nút nằm bên trái).
+
+## v10.4 — nhạc nền
+- Thêm nhạc nền kinh dị lặp vô hạn `public/assets/music_ambient.mp3` (Dark Horror Ambient, 3 phút), tự phát khi bấm VÀO GAME, fade-in 2.5s, mix chung với tiếng synth sẵn có.
+- Phím **M** hoặc nút 🔊 cạnh FIX LAG: tắt/bật cả nhạc lẫn hiệu ứng (điện thoại không có phím M nên dùng nút). Chuyển tab thì nhạc tự dừng, quay lại tự phát tiếp.
+- Server phục vụ mp3 có hỗ trợ `Range` (Safari/iOS cần) + cache 1 ngày. Chỉnh âm lượng nhạc: `bgmVol` trong object `AU` (`client.js`, mặc định 0.42).
 
 ## v10.3 — boss Tiêu Dao Tử + gộp bản cốt truyện & joystick
 - Gộp `v10_cotruyen` + `v10_joystick`: giữ joystick nổi / FIX LAG / chống kẹt cảm ứng của bản joystick, thêm lại **màn cốt truyện mở đầu** + nút "ĐỌC CỐT TRUYỆN" + khung hướng dẫn phím ở menu (bản joystick bị mất).

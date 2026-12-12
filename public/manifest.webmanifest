@@ -1,0 +1,9 @@
+{
+  "name": "Thiên Tông Horror",
+  "short_name": "Thiên Tông",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07050a",
+  "theme_color": "#07050a"
+}

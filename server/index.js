@@ -10,7 +10,7 @@ const PORT = +process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, '..', 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.json': 'application/json', '.ogg': 'audio/ogg', '.ico': 'image/x-icon',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon',
 };
 
 // Skin độc quyền: mã -> skin. Mã chỉ nằm ở server, client không biết trước.
@@ -42,6 +42,24 @@ const server = http.createServer((req, res) => {
   }
   const file = path.normalize(path.join(PUBLIC, url));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
+  if (path.extname(file) === '.mp3') { // nhạc nền: hỗ trợ Range (Safari/iOS bắt buộc) + cache
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) { res.writeHead(404); res.end('Not found'); return; }
+      const base = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (m && (m[1] || m[2])) {
+        let a = m[1] ? +m[1] : Math.max(0, st.size - +m[2]), b = m[1] && m[2] ? +m[2] : st.size - 1;
+        b = Math.min(b, st.size - 1);
+        if (a > b || a >= st.size) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); res.end(); return; }
+        res.writeHead(206, { ...base, 'Content-Range': 'bytes ' + a + '-' + b + '/' + st.size, 'Content-Length': b - a + 1 });
+        fs.createReadStream(file, { start: a, end: b }).pipe(res);
+      } else {
+        res.writeHead(200, { ...base, 'Content-Length': st.size });
+        fs.createReadStream(file).pipe(res);
+      }
+    });
+    return;
+  }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -124,5 +142,5 @@ setInterval(() => {
 }, 8);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('Thiên Tông Honor v10 server listening on http://localhost:' + PORT);
+  console.log('Thiên Tông Horror v10 server listening on http://localhost:' + PORT);
 });
