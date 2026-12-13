@@ -3,7 +3,7 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const PORT = 3100 + Math.floor(Math.random() * 500);
-const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PORT }), stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PORT, TEST_ROOMS: '1' }), stdio: ['ignore', 'pipe', 'inherit'] });
 let fail = 0;
 const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fail++; };
 

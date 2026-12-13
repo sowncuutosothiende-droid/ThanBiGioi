@@ -1,4 +1,29 @@
-# THIÊN TÔNG HORROR v10 (co-op kinh dị 1–8 người)
+# THIÊN TÔNG HORROR v12 (co-op kinh dị — tài khoản + Server 1 / Server 2)
+
+## v12 — đăng ký / đăng nhập, Server 1 / Server 2, bỏ tạo phòng
+- **Tài khoản**: đăng ký (tên 3–14 ký tự chữ/số/_/-, mật khẩu 6–64) và đăng nhập ngay trong màn hình BẮT ĐẦU. Mật khẩu băm **scrypt** có muối riêng; phiên đăng nhập là mã ngẫu nhiên 256-bit (server chỉ lưu SHA-256 của mã, hạn 30 ngày, tối đa 5 thiết bị); sai mật khẩu 5 lần thì khoá tài khoản 60 giây; giới hạn số lần đăng ký/đăng nhập theo IP. Một tài khoản chỉ vào được 1 chỗ cùng lúc (vào nơi khác thì phiên cũ bị đá).
+- Level, chỉ số, kho đồ **và skin độc quyền đã mở** lưu theo tài khoản → đăng nhập máy nào cũng có. Máy đã từng chơi bản v11 thì lúc đăng ký sẽ **nhận lại nhân vật cũ** (theo `he_pid`).
+- **Hai server**: Server 1 và Server 2, mỗi cái là một thế giới chung riêng, không giới hạn người. Chọn server sau khi đăng nhập (có số người đang chơi). **Đã bỏ hẳn việc tạo phòng / mã phòng.** Đổi server: Esc → CÀI ĐẶT → ĐỔI SERVER.
+- TIẾP TỤC: vào lại đúng server + nhân vật gần nhất; hết phiên thì tự hiện form đăng nhập.
+- Dữ liệu: `data/accounts.json` (tài khoản + phiên) và `data/profiles.json` (nhân vật); đổi thư mục bằng `DATA_DIR`. **Phải giữ thư mục này khi deploy.** Nên chạy sau HTTPS (wss) để mật khẩu không đi trên đường truyền trần.
+- Kiểm thử: `node tools/acctest.js` (tài khoản/2 server), `worldtest.js [số bot]`; `smoketest.js`/`looptest.js` dùng `TEST_ROOMS=1` (phòng riêng chỉ để test tự động, không có trong giao diện).
+
+## v11 — thế giới chung + phòng thường, chọn nhân vật trong game, kho đồ / level / chỉ số
+- (v11, nay thay bằng Server 1/2 ở v12) Hai chế độ:
+  - 🌐 **Thế giới chung** (`#WORLD`): một map duy nhất, **không giới hạn người**, ai vào cũng gặp nhau. Server chỉ gửi cho mỗi người những gì ở gần họ. Chết sẽ tự hồi sinh ở khu an toàn; cổng thoát mở theo chu kỳ.
+  - 🔒 **Phòng thường** (mã phòng, tối đa 8 người): chơi riêng với bạn bè như trước.
+- **Bỏ bảng chọn 3 nhân vật ở form đầu.** Vào thẳng game, **bảng chọn nhân vật hiện ngay trong game** (3 nhân vật + skin độc quyền). Nút **TIẾP TỤC** bỏ qua bảng chọn; đổi nhân vật bất cứ lúc nào bằng nút 👤 hoặc phím **P**.
+- **Skin độc quyền** nhập mã để mở (lưu trên máy, mở một lần dùng mãi):
+  - Kim Tiền: `KIMTIEN11` (đổi bằng biến môi trường `SKIN_CODE_KIMTIEN`)
+  - **Trừ Tà Sư** (mới, độc quyền): `TRUTA88` (đổi bằng `SKIN_CODE_TRUTA`) — sprite, đòn đánh, VFX riêng; dùng chung âm thanh với skin gốc.
+- **Hệ thống level / máu / chỉ số** (lưu trên server theo `he_pid` của trình duyệt, dùng chung cho cả 2 chế độ):
+  - Level tối đa 50, mỗi level +3 điểm chỉ số: **Thể lực (máu), Sức mạnh (sát thương), Nhanh nhẹn (tốc độ + chí mạng), Phòng thủ (giảm sát thương)**.
+  - Quái cho kinh nghiệm; đồng đội gần đó chia 50%. Boss cho nhiều hơn. Quái mạnh dần theo level trung bình của người chơi.
+  - **Kho đồ 20 ô**, 3 ô trang bị (Vũ khí / Giáp / Bùa), độ hiếm Thường → Hiếm → Sử Thi → Huyền Thoại; quái rơi đồ, boss luôn rơi. Bình máu hồi 25% / 50% (hồi chiêu 3 giây).
+  - Phím: **I** kho đồ · **C** chỉ số · **H** uống bình nhanh · **P** chọn nhân vật · **Esc** cài đặt. Điện thoại: nút 🎒 🧪 👤 và nút bình trên màn hình.
+- Lưu dữ liệu: `data/profiles.json` (đổi thư mục bằng `DATA_DIR`). Nhớ giữ thư mục này khi deploy, nếu không mất level.
+- Kiểm thử: `node tools/smoketest.js`, `looptest.js`, `progtest.js`, `worldtest.js [số bot]`.
+- Giới hạn thật: server là 1 tiến trình Node; thử với 120 bot giả lập trong 1 máy thì mỗi tick ~11 ms (ngân sách 33 ms), nên khoảng vài trăm người cùng lúc là hợp lý cho 1 máy. Muốn hơn nữa cần tách nhiều shard.
 
 ## v10.6 — mp3 hiệu ứng riêng cho nhân vật, quái và nhạc boss
 Rà lại game thì thiếu: 3 nhân vật (Bóng Đêm / Huyết Hoa / Kim Tiền) cùng dùng **chung một tiếng synth** cho 5 skill, 4 loại quái chết cùng **một tiếng**, và Tiêu Dao Tử chưa có nhạc riêng. Đã thêm:
