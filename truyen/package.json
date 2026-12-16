@@ -1,0 +1,21 @@
+{
+  "name": "thien-tong-truyen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website đọc và đăng truyện tranh (manga / manhua / manhwa) - Node + SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning tools/test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
+    "sharp": "^0.34.5"
+  }
+}
